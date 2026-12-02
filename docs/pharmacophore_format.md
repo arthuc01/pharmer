@@ -1,0 +1,100 @@
+# Pharmer pharmacophore format
+
+> Source audit draft. This describes behavior found in upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e`. It has not been checked against a built executable yet. Do not treat untested JSON edge cases as a stable API contract.
+
+## Supported query inputs
+
+`dbsearch` selects a parser from the file extension:
+
+| Extension | Parser |
+|---|---|
+| `.json`, `.query` | Pharmer JSON session format |
+| `.ph4` | MOE PH4 (the source notes that this parser is only lightly checked against an official description) |
+| `.pml` | PML |
+| `.txt` or no extension | Pharmer text format |
+| `.sdf` | README documents this, but `PharmerQuery::validFormat` in source does not include `.sdf`; verify before relying on it |
+
+The JSON parser reads a top-level `points` array. The query is rejected unless at least three points survive parsing. Pharmer builds its query from point triplets, so a query with fewer than three usable features cannot search.
+
+## Default feature names
+
+The default molecule feature definitions in `pharmarec.cpp` are:
+
+- `Aromatic`
+- `HydrogenDonor`
+- `HydrogenAcceptor`
+- `PositiveIon`
+- `NegativeIon`
+- `Hydrophobic`
+
+These exact names are used in JSON. They map to Open Babel SMARTS-based feature perception. A feature name that does not resolve to a configured pharmacophore class is skipped by the JSON reader. Custom feature definitions can be loaded with `-pharmaspec`; their names then depend on that file.
+
+Default radii used when Pharmer constructs perceived points from molecules are:
+
+| Feature | Perceived-point default radius |
+|---|---:|
+| `Aromatic` | 1.1 |
+| `HydrogenDonor` | 0.5 |
+| `HydrogenAcceptor` | 0.5 |
+| `PositiveIon` | 0.75 |
+| `NegativeIon` | 0.75 |
+| `Hydrophobic` | 1.0 |
+
+These are defaults for points constructed from the built-in feature definitions. The JSON reader separately defaults an omitted query-point `radius` to `0.1`, so generated session JSON should be retained rather than dropping radius fields.
+
+## JSON point fields observed in source
+
+```json
+{
+  "points": [
+    {
+      "name": "HydrogenAcceptor",
+      "x": 12.3,
+      "y": 4.5,
+      "z": 8.1,
+      "radius": 0.5,
+      "size": 1,
+      "enabled": true,
+      "vector": [
+        { "x": 1.0, "y": 0.0, "z": 0.0 }
+      ],
+      "vector_on": true
+    }
+  ]
+}
+```
+
+Source-observed fields and behavior:
+
+| Field | Behavior in JSON reader |
+|---|---|
+| `name` | Feature-class name. Unknown classes are skipped. |
+| `x`, `y`, `z` | Coordinates converted to doubles. Pharmer does not convert coordinate units. |
+| `radius` | Point matching radius; defaults to `0.1` when omitted in JSON. |
+| `size` | Defaults to `1`. |
+| `enabled` | If present and false, the point is skipped. |
+| `minsize`, `maxsize` | Optional; defaults are `0` and `UINT_MAX`. |
+| `requirement` | Writer emits `required`, `optional`, or `notpresent`. Reader source has a field-check inconsistency: it tests `required` but reads `requirement`. As a result, the emitted non-required values may not be restored. Verify before relying on optional or negative points. |
+| `vector` | Array of objects with numeric `x`, `y`, `z`; the reader stores these as directional vectors. |
+| `svector` | Alternative single vector object with numeric `x`, `y`, `z`. |
+| `vector_on` | When false, supplied `vector`/`svector` data is ignored. |
+
+The parser also accepts points named `ExclusionSphere` with `x`, `y`, `z`, and a positive `radius`. The exclusion test is inclusive: a point on the sphere boundary is considered excluded.
+
+## Coordinates, radii, matching, and RMSD
+
+Pharmer reads coordinates directly as doubles and does not perform a unit conversion. Molecule coordinates come from Open Babel and query coordinates come from the query parser. Use the same coordinate unit and frame for both. The expected unit for the supported file formats must be confirmed experimentally against the pinned Open Babel build before this document can make a stronger unit claim.
+
+Source-level matching facts:
+
+- Each point receives weight `1 / radius²` for the default weighted alignment.
+- The weighted fit must have weighted RMSD no greater than `1.0`, and each matched feature displacement must be no greater than its point radius.
+- The result value used by `-max-rmsd` and the default RMSD sort is the unweighted RMSD of the selected weighted alignment.
+- `-unweighted-rmsd` computes an unweighted alignment instead.
+- At least three points are required; all possible point triplets are initialized from the parsed query.
+
+These are source findings, not cross-platform validation results. Direction-vector tolerances, duplicate feature handling, optional/not-present feature behavior, and exact boundary behavior still need reference-executable fixtures.
+
+## Query-generation note
+
+The reliable route before the Python API exists is to run `pharmer pharma -in ligand.sdf -out query.json`, inspect the resulting JSON, and preserve the feature coordinates and vectors it emits. The `pharma` command can also convert existing JSON/query, PH4, PML, and text inputs into Pharmer output formats. Externally generated pharmacophores should be converted to the same coordinate units and written with at least three supported points. The README's `.sdf` search example conflicts with the source's extension allow-list and must be resolved with an executable test.
