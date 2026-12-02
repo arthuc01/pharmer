@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: >-
+  If you use Pharmer or PharmerPortable in your research, cite the original
+  Pharmer publication below and the specific software version you used.
+title: PharmerPortable
+version: 0.1.0-dev
+license: GPL-2.0-or-later
+repository-code: https://github.com/arthuc01/pharmer
+preferred-citation:
+  type: article
+  title: 'Pharmer: Efficient and Exact Pharmacophore Search'
+  authors:
+    - family-names: Koes
+      given-names: David R.
+    - family-names: Camacho
+      given-names: Carlos J.
+  journal: Journal of Chemical Information and Modeling
+  year: 2011
+  volume: 51
+  issue: 6
+  pages: 1291-1300
+  doi: 10.1021/ci200097m
