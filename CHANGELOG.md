@@ -16,8 +16,9 @@ development work and do not imply a usable release.
   molecule ID 0 from the 9,987-record database on Linux and Windows at 1 and 2
   threads. Added a focused bit-32 unit test.
 - Supported Unicode Windows package roots in the Python API with a temporary
-  drive alias, and added a packaged smoke test at a path containing spaces and
-  a non-ASCII character.
+  drive alias, normalized raw NT alias targets for MSYS2 paths, and added a
+  packaged smoke test at a path containing spaces and a non-ASCII character.
+  The extracted ZIP passed that test in hosted Windows Actions run 11.
 
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.

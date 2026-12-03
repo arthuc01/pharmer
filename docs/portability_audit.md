@@ -110,11 +110,10 @@ The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass
 the current CLI and Python integration cases. A local Windows ZIP with DLL
 closure and runtime data passed a smoke test from an extracted directory with
 restricted `PATH` on the current hosted Windows build. Both jobs in Actions
-run 7 passed. The packaged Python API also passed locally from an extracted
-folder with spaces and a non-ASCII character after using a temporary drive
-alias. A new workflow check for that path is pending. Large representative
-performance measurement remains outstanding; scientific coverage and
-remaining cases are summarized in `validation.md`.
+run 11 passed. The extracted package also passed the isolated-path smoke test
+from a folder with spaces and a non-ASCII character, using a temporary drive
+alias. Large representative performance measurement remains outstanding;
+scientific coverage and remaining cases are summarized in `validation.md`.
 
 ## Recommended porting order
 

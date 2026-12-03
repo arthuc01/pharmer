@@ -4,10 +4,11 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. A locally assembled Windows ZIP also passed the
-extracted-package smoke test with `PATH` restricted to the bundle and Windows
-system directory. The extracted directory contained spaces; the test ran from
-outside it and used an input SDF path with a non-ASCII character. The package
+on 2026-12-03. GitHub Actions run 11 also passed Linux and Windows builds and
+regression tests, Windows ZIP assembly, and the extracted-package smoke test
+with `PATH` restricted to the bundle and Windows system directory. The hosted
+extracted directory contained spaces and a non-ASCII character; the test ran
+from outside it and used an input SDF path with a non-ASCII character. The package
 smoke test creates a query from the included phenol SDF, builds a database,
 searches it, checks result identity and RMSD, and exports SDF. The Python test
 also constructs and reloads a JSON query, inspects CLI help, and verifies that

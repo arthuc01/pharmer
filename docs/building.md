@@ -29,11 +29,11 @@ incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
 with a restricted `PATH`. The current source's Windows build, tests, packaging
-and isolated-path smoke test passed in [Actions run 7](https://github.com/arthuc01/pharmer/actions/runs/47189202302).
-The pinned Linux reference build and regression tests also passed in run 7.
-A new workflow check for extracting the ZIP under a non-ASCII directory is
-pending after local validation. The ZIP is a development artifact, not a stable
-release.
+and isolated-path smoke test passed in [Actions run 11](https://github.com/arthuc01/pharmer/actions/runs/47200736193).
+The pinned Linux reference build and regression tests also passed in run 11.
+That run extracted and tested the ZIP from a path containing spaces and a
+non-ASCII character, with `PATH` restricted to the package and Windows system
+directory. The ZIP is a development artifact, not a stable release.
 
 Relevant CMake settings for that build were:
 

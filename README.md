@@ -11,10 +11,10 @@ vector as indexed target points, restoring the three previously missing full
 self-hits. The 17-point ChEMBL self-query also matches on both platforms with
 one and two search threads. A separate 14-point ChEMBL query now also returns
 its source molecule from the 9,987-record database on both platforms after a
-64-bit direction-mask fix. Actions run 7 passed Linux and Windows builds and
-tests, plus Windows ZIP packaging and an isolated-path smoke test. The Python
-wrapper now maps Unicode package paths through a temporary drive alias; its
-local packaged smoke test passed and the updated hosted check is pending.
+64-bit direction-mask fix. Actions run 11 passed the Linux reference build,
+Windows x86-64 build, regression suites, ZIP packaging, and isolated extracted-
+package smoke test under a Unicode package path. The ZIP artifact is available
+from [run 11](https://github.com/arthuc01/pharmer/actions/runs/47200736193).
 Broader scientific validation and representative large-library benchmarks
 remain incomplete.
 
