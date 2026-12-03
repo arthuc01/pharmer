@@ -1,0 +1,267 @@
+"""Measure database build and search behavior on a supplied licensed SDF set."""
+
+import argparse
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import subprocess
+import sys
+import time
+from typing import Optional
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from pharmer import Pharmer  # noqa: E402
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def peak_working_set(pid: int) -> Optional[int]:
+    """Read a process peak working set from Windows or Linux OS facilities."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                (name, ctypes.c_size_t) for name in (
+                    "PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage",
+                    "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                    "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage",
+                    "PrivateUsage")]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        psapi.GetProcessMemoryInfo.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(ProcessMemoryCounters), wintypes.DWORD]
+        handle = kernel32.OpenProcess(0x410, False, pid)  # QUERY_INFORMATION | VM_READ
+        if not handle:
+            return None
+        try:
+            counters = ProcessMemoryCounters()
+            counters.cb = ctypes.sizeof(counters)
+            if psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+                return int(counters.PeakWorkingSetSize)
+            return None
+        finally:
+            kernel32.CloseHandle(handle)
+
+    status = Path(f"/proc/{pid}/status")
+    try:
+        for line in status.read_text(encoding="ascii").splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dict:
+    command = [engine.executable, *args]
+    started = time.perf_counter()
+    process = subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        encoding="utf-8", errors="replace", env=engine._environment(),
+        cwd=engine._bundle_root)
+    peak = None
+    try:
+        while process.poll() is None:
+            value = peak_working_set(process.pid)
+            if value is not None:
+                peak = max(peak or 0, value)
+            if timeout is not None and time.perf_counter() - started > timeout:
+                process.kill()
+                raise TimeoutError(f"Pharmer exceeded benchmark timeout of {timeout}s")
+            time.sleep(0.05)
+        stdout, stderr = process.communicate()
+    except BaseException:
+        process.kill()
+        process.communicate()
+        raise
+    wall = time.perf_counter() - started
+    if process.returncode:
+        raise RuntimeError(
+            f"Pharmer exited {process.returncode}: {stderr.strip() or stdout.strip()}")
+    value = peak_working_set(process.pid)
+    if value is not None:
+        peak = max(peak or 0, value)
+    match = re.search(r"^Time:\s*([0-9.]+)", stdout, re.MULTILINE)
+    return {"wall_seconds": wall,
+            "cli_seconds": float(match.group(1)) if match else None,
+            "peak_working_set_bytes": peak,
+            "stdout": stdout,
+            "stderr": stderr}
+
+
+def result_rows(output: str) -> list[dict]:
+    hits = []
+    for row in csv.reader(output.splitlines()):
+        if len(row) < 7:
+            continue
+        try:
+            hits.append({"rank": int(row[0]), "rmsd": float(row[1]),
+                         "molecule_id": int(row[5]), "conformer_location": int(row[6])})
+        except ValueError:
+            continue
+    return hits
+
+
+def database_size(path: Path) -> int:
+    return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, required=True, help="Licensed multi-record SDF")
+    parser.add_argument("--query", type=Path, action="append", required=True,
+                        help="Generated Pharmer JSON query; repeat for selectivity/feature count")
+    parser.add_argument("--output", type=Path, required=True,
+                        help="New output directory; existing directories are refused")
+    parser.add_argument("--dataset-source", required=True,
+                        help="Dataset name, release/version, and source URL")
+    parser.add_argument("--dataset-license", required=True,
+                        help="Dataset licence identifier or URL")
+    parser.add_argument("--threads", type=int, nargs="+", default=[1],
+                        help="Thread counts to benchmark")
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--timeout", type=float, default=None,
+                        help="Per-command timeout in seconds")
+    parser.add_argument("--export-results", action="store_true",
+                        help="Measure an additional native SDF result-export search")
+    args = parser.parse_args()
+
+    source = args.input.resolve()
+    queries = [query.resolve() for query in args.query]
+    output = args.output.resolve()
+    if not source.is_file() or any(not query.is_file() for query in queries):
+        raise SystemExit("Input SDF and all query files must exist")
+    if output.exists():
+        raise SystemExit(f"Refusing to overwrite existing output directory: {output}")
+    if (args.repeats < 1 or any(thread < 1 for thread in args.threads)
+            or (args.timeout is not None and args.timeout <= 0)):
+        raise SystemExit("repeats, thread counts and any timeout must be positive")
+    output.mkdir(parents=True)
+
+    engine = Pharmer()
+    databases = {}
+    builds = []
+    for threads in sorted(set(args.threads)):
+        database = output / f"database_threads_{threads}"
+        build = run_measured(
+            engine, ["dbcreate", "-dbdir", str(database), "-in", str(source),
+                     "-nthreads", str(threads)], args.timeout)
+        counts = re.search(r"(\d+)\s+conformations.*?(\d+)\s+molecules",
+                           build["stdout"], re.DOTALL)
+        if not counts:
+            raise RuntimeError("Could not parse molecule and conformation counts from dbcreate output")
+        build["threads"] = threads
+        build["conformations"] = int(counts.group(1))
+        build["molecules"] = int(counts.group(2))
+        build["size_bytes"] = database_size(database)
+        index_time = re.search(r"Index creation time:\s*([0-9.]+)s", build["stdout"])
+        build["index_creation_seconds"] = float(index_time.group(1)) if index_time else None
+        databases[threads] = database
+        builds.append({"threads": threads, "build_wall_seconds": build["wall_seconds"],
+                       "index_creation_seconds": build["index_creation_seconds"],
+                       "peak_working_set_bytes": build["peak_working_set_bytes"],
+                       "molecules": build["molecules"],
+                       "conformations": build["conformations"],
+                       "size_bytes": build["size_bytes"]})
+
+    searches = []
+    for query_path in queries:
+        query_data = json.loads(query_path.read_text(encoding="utf-8"))
+        feature_count = len(query_data.get("points", []))
+        for threads in args.threads:
+            for repeat in range(args.repeats):
+                search = run_measured(
+                    engine, ["dbsearch", "-dbdir", str(databases[threads]), "-in", str(query_path),
+                             "-sort-rmsd", "-nthreads", str(threads)], args.timeout)
+                hits = result_rows(search["stdout"])
+                molecules = next(item["molecules"] for item in builds
+                                 if item["threads"] == threads)
+                matched_molecules = {hit["molecule_id"] for hit in hits}
+                matched_conformers = {(hit["molecule_id"], hit["conformer_location"])
+                                      for hit in hits}
+                searches.append({"query": str(query_path), "feature_count": feature_count,
+                                 "query_sha256": sha256(query_path),
+                                 "threads": threads, "repeat": repeat + 1,
+                                 "hit_count": len(hits),
+                                 "matched_molecule_count": len(matched_molecules),
+                                 "matched_conformer_count": len(matched_conformers),
+                                 "selectivity_molecule_fraction":
+                                     len(matched_molecules) / molecules if molecules else None,
+                                 "hits": hits,
+                                 "wall_seconds": search["wall_seconds"],
+                                 "cli_seconds": search["cli_seconds"],
+                                 "peak_working_set_bytes": search["peak_working_set_bytes"]})
+            if args.export_results:
+                export_path = output / f"{query_path.stem}_threads_{threads}.sdf"
+                exported = run_measured(
+                    engine, ["dbsearch", "-dbdir", str(databases[threads]),
+                             "-in", str(query_path), "-sort-rmsd", "-nthreads",
+                             str(threads), "-out", str(export_path)], args.timeout)
+                baseline = searches[-1]["wall_seconds"]
+                searches[-1]["result_export"] = {
+                    "wall_seconds": exported["wall_seconds"],
+                    "estimated_export_overhead_seconds":
+                        max(0.0, exported["wall_seconds"] - baseline),
+                    "peak_working_set_bytes": exported["peak_working_set_bytes"],
+                    "file_size_bytes": export_path.stat().st_size if export_path.exists() else 0,
+                }
+
+    thread_consistency = {}
+    for query_path in queries:
+        query_runs = [item for item in searches if item["query"] == str(query_path)]
+        baseline_hits = query_runs[0]["hits"]
+        baseline_identities = [(hit["molecule_id"], hit["conformer_location"])
+                               for hit in baseline_hits]
+        same_identities = all(
+            [(hit["molecule_id"], hit["conformer_location"]) for hit in item["hits"]]
+            == baseline_identities for item in query_runs)
+        same_rmsd = all(
+            len(item["hits"]) == len(baseline_hits) and all(
+                abs(hit["rmsd"] - reference["rmsd"]) <= 1e-5
+                for hit, reference in zip(item["hits"], baseline_hits))
+            for item in query_runs)
+        thread_consistency[str(query_path)] = {
+            "same_ranked_hit_identities_across_repeats_and_threads": same_identities,
+            "rmsds_within_1e-5_across_repeats_and_threads": same_rmsd}
+
+    report = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "dataset": {"source": args.dataset_source, "license": args.dataset_license,
+                    "input_file": str(source), "input_sha256": sha256(source)},
+        "environment": {"os": platform.platform(), "python": platform.python_version(),
+                        "executable": str(Path(engine.executable).resolve()),
+                        "wrapper_version": "0.1.0-dev"},
+        "settings": {"threads": args.threads, "repeats": args.repeats},
+        "databases": builds,
+        "searches": searches,
+        "thread_consistency": thread_consistency,
+        "notes": ["CLI-reported search time includes query initialization; the original CLI does not expose them separately.",
+                  "Use real diverse, licensed SDF datasets for performance claims; generated fixture panels are smoke tests only."],
+    }
+    (output / "benchmark.json").write_text(json.dumps(report, indent=2) + "\n",
+                                            encoding="utf-8")
+    print(json.dumps({"report": str(output / "benchmark.json"),
+                      "databases": report["databases"],
+                      "searches": len(searches)}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -23,5 +23,8 @@ development work and do not imply a usable release.
   acceptor, positive-ion, negative-ion, and hydrophobic features. Linux and
   Windows hit identities and RMSD ranking agree on the panel. Three full
   self-queries miss on both systems and remain under investigation.
+- Added a standard-library benchmark harness for caller-supplied licensed 3D
+  libraries and multiple search thread counts. No real-library performance
+  benchmark has been run.
 - Clean GitHub runner validation, the remaining scientific validation matrix,
   and representative performance results remain incomplete.

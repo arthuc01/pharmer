@@ -5,9 +5,11 @@ preserves the original C++ search implementation and adds a native Windows
 port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. Linux and native Windows
-have passed a small phenol fixture regression. A portable Windows ZIP builds
-and passes a local isolated-path smoke test; clean GitHub runner validation
-and broader scientific validation remain incomplete.
+have passed a seven-molecule feature panel with matching hit identities and
+RMSD ranking. Three full self-queries miss on both platforms and are under
+investigation. A portable Windows ZIP passes a local isolated-path smoke test;
+clean GitHub runner validation and broader scientific validation remain
+incomplete.
 
 Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
 Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*
@@ -55,6 +57,7 @@ molecules in the database. For externally derived pharmacophores, see the
   validation is pending).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
+- [Benchmark harness and dataset guidance](docs/benchmarks.md).
 - [Development plan](docs/development_plan.md).
 
 Builds and tests use development dependencies. End users of the Windows ZIP
