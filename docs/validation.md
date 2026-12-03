@@ -28,23 +28,26 @@ acetaminophen, adenine, benzoate, guanidinium, imidazole, and p-aminobenzoate.
 The database reports seven molecules/conformations on each platform, and the
 per-query hit identity sets agree exactly:
 
-| Query | Hit molecule IDs (Linux and Windows) |
+| Query | Hit molecule ID and RMSD (Linux and Windows) |
 |---|---|
-| phenol | 0, 1 |
-| acetaminophen | 1 |
+| phenol | 0: `0.00042583054`, 1: `0.0025235347` |
+| acetaminophen | 1: `0.00028816977` |
 | adenine | none |
-| benzoate | 3, 6 |
+| benzoate | 3: `0.00055471977`, 6: `0.0016099244` |
 | guanidinium | none |
-| imidazole | 2, 5 |
+| imidazole | 5: `0.00041305678`, 2: `0.0049537383` |
 | p-aminobenzoate | none |
 
 The three queries with no hits each include points at repeated coordinates
 across feature classes. Truncating each to its first three query points
 produces a self-hit on both platforms. The cause of the full-query misses has
-not been isolated. They are recorded as observed baseline results, not
-treated as successful positive matches. Feature perception across the panel
-is checked against expected classes; the expected per-query hit identity sets
-and the three first-point diagnostic searches are tested on both builds.
+not been isolated. `Corresponder.h` documents and implements one-to-one point
+correspondence; this may explain failures when overlapping feature classes
+share target points, but that causal link remains unverified. The misses are
+recorded as observed baseline results, not treated as successful positive
+matches. Feature perception across the panel is checked against expected
+classes; the expected per-query hit identity sets and the three first-point
+diagnostic searches are tested on both builds.
 Search ranking and RMSDs are also checked against the Linux reference values
 with an absolute tolerance of `1e-5`.
 

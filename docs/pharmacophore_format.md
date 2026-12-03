@@ -87,6 +87,9 @@ Pharmer reads coordinates directly as doubles and does not perform a unit conver
 
 Source-level matching facts:
 
+- The correspondence search enforces a one-to-one mapping between query points
+  and indexed target points. Do not assume one target point can satisfy two
+  query points, including overlapping feature classes.
 - Each point receives weight `1 / radius²` for the default weighted alignment.
 - The weighted fit must have weighted RMSD no greater than `1.0`, and each matched feature displacement must be no greater than its point radius.
 - The result value used by `-max-rmsd` and the default RMSD sort is the unweighted RMSD of the selected weighted alignment.
