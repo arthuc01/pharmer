@@ -66,7 +66,7 @@ Example (development machine with RDKit already installed):
 ```powershell
 python scripts/prepare_chembl_benchmark.py `
   --output build\chembl37-diverse-1000 `
-  --count 1000 --candidate-pages 30
+  --count 1000 --candidate-pages 30 --page-size 100
 ```
 
 RDKit is only needed for this development dataset-preparation step; it is not a

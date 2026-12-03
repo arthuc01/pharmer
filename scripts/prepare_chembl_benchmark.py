@@ -52,8 +52,8 @@ def main() -> None:
                         help="Number of unique molecules to prepare (default: 1000)")
     parser.add_argument("--candidate-pages", type=int, default=30,
                         help="Number of evenly spaced API pages sampled (default: 30)")
-    parser.add_argument("--page-size", type=int, default=1000,
-                        help="API page size, at most 1000 (default: 1000)")
+    parser.add_argument("--page-size", type=int, default=100,
+                        help="API page size, at most 1000 (default: 100)")
     parser.add_argument("--seed", type=int, default=1729,
                         help="Diversity-picking and ETKDG seed (default: 1729)")
     parser.add_argument("--expected-release", default="ChEMBL_37",
@@ -67,7 +67,7 @@ def main() -> None:
 
     try:
         from rdkit import Chem, rdBase
-        from rdkit.Chem import AllChem, rdFingerprintGenerator
+        from rdkit.Chem import AllChem, Descriptors, rdFingerprintGenerator
         from rdkit.SimDivFilters.rdSimDivPickers import MaxMinPicker
     except ImportError as error:
         raise SystemExit("This development helper requires an existing RDKit installation") from error
@@ -83,9 +83,6 @@ def main() -> None:
         "format": "json",
         "limit": args.page_size,
         "molecule_structures__canonical_smiles__isnull": "false",
-        "molecule_properties__full_mwt__range": "150,700",
-        "order_by": "molecule_chembl_id",
-        "only": "molecule_chembl_id,molecule_structures__canonical_smiles",
     }
     cache_dir = output.with_name(output.name + ".cache")
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -147,7 +144,8 @@ def main() -> None:
     records = []
     for chembl_id, smiles in sorted(molecules_by_id.items()):
         mol = Chem.MolFromSmiles(smiles)
-        if mol is not None and mol.GetNumHeavyAtoms() >= 8:
+        if (mol is not None and mol.GetNumHeavyAtoms() >= 8
+                and 150 <= Descriptors.MolWt(mol) <= 700):
             records.append((chembl_id, smiles, mol))
     if len(records) < args.count:
         raise SystemExit(
@@ -200,10 +198,10 @@ def main() -> None:
         "catalog_count_matching_api_filter": total_count,
         "sampling": {
             "candidate_pages": len(offsets), "page_size": args.page_size,
-            "offsets": offsets, "order_by": "molecule_chembl_id",
+            "offsets": offsets, "order_by": "API default order for pinned release",
             "api_filters": {
                 "canonical_smiles_isnull": False,
-                "full_molecular_weight_range": [150, 700],
+                "RDKit_molecular_weight_range": [150, 700],
                 "minimum_heavy_atoms": 8,
             },
             "selection": "RDKit MaxMinPicker LazyBitVectorPick with Morgan radius 2, 2048 bits",
