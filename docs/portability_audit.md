@@ -97,22 +97,26 @@ The repository now contains a redistributable phenol fixture, a seven-molecule
 feature panel, a two-conformer SDF, generated query baselines, and CLI/Python
 integration tests. Cross-platform searches cover positive and negative cases,
 rigid transforms, tolerance neighborhoods, RMSD ranking and thread consistency.
-Three full-feature self-queries still miss on both builds for an unresolved
-reason; this is documented in `validation.md`. The small fixtures are not a
-complete validation matrix for a stable release.
+Three full-feature self-query misses found during the initial port were traced
+to query-side use of only the first H-bond vector while database triplets used
+the mean of multiple vectors. Query and target encoding now share
+`PharmaPoint::matchingVector()`; fixture and ChEMBL searches confirm the
+self-hits on Linux and Windows. The small fixtures are not a complete
+validation matrix for a stable release.
 
 ## Initial build and validation status
 
 The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass
 the current CLI and Python integration cases. A local Windows ZIP with DLL
 closure and runtime data passed a smoke test from an extracted directory with
-restricted `PATH`. GitHub runner validation and representative performance
-measurement remain outstanding; scientific coverage and unresolved cases are
-summarized in `validation.md`.
+restricted `PATH`. Hosted Linux and Windows build/test/package jobs passed on
+prior source revisions; the latest source changes still need hosted CI. Large
+representative performance measurement remains outstanding; scientific
+coverage and remaining cases are summarized in `validation.md`.
 
 ## Recommended porting order
 
-1. Resolve or bound the three observed full-feature self-query misses and extend directional, duplicate-coordinate and exact-boundary checks.
+1. Extend directional, duplicate-coordinate and exact-boundary checks after fixing multi-vector H-bond query encoding.
 2. Run the pinned Windows dependency recipe in CI and validate its dependency-closed ZIP on a clean runner, including extraction paths and Unicode input files.
 3. Add explicit database-version and content-corruption checks; retain platform-specific database generation requirements.
 4. Complete licensed real-library benchmark runs and report measured results only after correctness coverage is adequate.

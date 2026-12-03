@@ -92,9 +92,10 @@ fingerprint MaxMin picking, and produced 99 ETKDGv3 conformers; embedding
 failed for `CHEMBL4636661`. The SDF contains 99 unique molecules and 99
 conformers, is 474,485 bytes, and has SHA-256
 `c98df0fba9f170c04bbbbab59fc33a00f46dfb8e3df600020c1adeca716c8fe2`.
-Its generated 17-feature self-query returned zero hits on both systems. This
-is consistent with the unresolved full-feature self-query issue described in
-`validation.md`, and is not counted as a positive scientific check.
+Its generated 17-feature self-query returned zero hits on both systems with
+the pre-fix query-vector behavior. The multi-vector averaging mismatch was
+fixed and later checked on the 995-molecule ChEMBL set; this historical 99-
+molecule run was not rerun and is not counted as a positive scientific check.
 
 For a screening-path smoke benchmark, a second query retained the first three
 points from the same native-generated query (query SHA-256

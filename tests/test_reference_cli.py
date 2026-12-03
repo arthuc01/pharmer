@@ -109,13 +109,16 @@ class ReferenceCliTests(unittest.TestCase):
                        [(0, 0.00042583054), (1, 0.0025235347)]),
             "acetaminophen": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "Hydrophobic"},
                               [(1, 0.00028816977)]),
-            "adenine": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "PositiveIon", "Hydrophobic"}, []),
+            "adenine": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "PositiveIon", "Hydrophobic"},
+                        [(2, 0.00066340959)]),
             "benzoate": ({"Aromatic", "HydrogenAcceptor", "NegativeIon", "Hydrophobic"},
                          [(3, 0.00055471977), (6, 0.0016099244)]),
-            "guanidinium": ({"HydrogenDonor", "PositiveIon"}, []),
+            "guanidinium": ({"HydrogenDonor", "PositiveIon"},
+                            [(4, 0.00021158974), (4, 0.0002411123)]),
             "imidazole": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "PositiveIon", "Hydrophobic"},
                           [(5, 0.00041305678), (2, 0.0049537383)]),
-            "p_aminobenzoate": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "NegativeIon", "Hydrophobic"}, []),
+            "p_aminobenzoate": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "NegativeIon", "Hydrophobic"},
+                                 [(6, 0.00049544533)]),
         }
         self.assertEqual(len(panel), 7)
 
@@ -139,6 +142,11 @@ class ReferenceCliTests(unittest.TestCase):
                 feature_names = {point["name"] for point in query["points"]}
                 required_features, expected_results = expected[name]
                 self.assertTrue(required_features <= feature_names, (name, feature_names))
+                if name in {"adenine", "guanidinium", "p_aminobenzoate"}:
+                    self.assertTrue(any(
+                        point["name"] in {"HydrogenDonor", "HydrogenAcceptor"}
+                        and len(point.get("vector", [])) > 1
+                        for point in query["points"]), (name, query["points"]))
 
                 searched = run(executable(), "dbsearch", "-dbdir", database,
                                "-in", query_file, "-sort-rmsd")
@@ -153,9 +161,9 @@ class ReferenceCliTests(unittest.TestCase):
                                                  rel_tol=0.0, abs_tol=1e-5),
                                     (name, observed, reference))
 
-            # These three exact self-queries miss with all generated points.
-            # The original engine does find each target with its first three
-            # points; preserve this observation while the cause is investigated.
+            # Prefix queries retain the original three-point baseline checks;
+            # the full self-queries above now verify averaged multi-vector
+            # hydrogen-bond matching.
             for name, molecule_id in (("adenine", 2), ("guanidinium", 4),
                                       ("p_aminobenzoate", 6)):
                 query = json.loads((work / f"{name}.json").read_text(encoding="utf-8"))

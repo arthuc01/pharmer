@@ -5,12 +5,15 @@ preserves the original C++ search implementation and adds a native Windows
 port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. Linux and native Windows
-have passed a seven-molecule feature panel with matching hit identities and
-RMSD ranking. Separate cases validate repeated aromatic and hydrophobic
-features and reject an orthogonal donor direction. Three full self-queries
-miss on both platforms and are under investigation. A portable Windows ZIP
-passes a local isolated-path smoke test; clean GitHub runner validation and
-broader scientific validation remain incomplete.
+pass the seven-molecule feature panel with matching hit identities and RMSD
+ranking. Multi-vector hydrogen-bond query points now use the same average
+vector as indexed target points, restoring the three previously missing full
+self-hits. The 17-point ChEMBL self-query also matches on both platforms with
+one and two search threads. Hosted Windows build, tests and portable ZIP
+smoke-test passed on an earlier source revision; hosted Linux build and tests
+also passed. The current multi-vector fix passed local Windows and Linux CTest;
+its hosted run is pending. Broader scientific validation and representative
+large-library benchmarks remain incomplete.
 
 Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
 Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*
@@ -54,8 +57,8 @@ molecules in the database. For externally derived pharmacophores, see the
 
 ## Build and run
 
-- [Native Windows quickstart](docs/windows_quickstart.md) (CI artifact
-  validation is pending).
+- [Native Windows quickstart](docs/windows_quickstart.md) (a portable package
+  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47181963567)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).

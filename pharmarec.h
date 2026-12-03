@@ -196,6 +196,21 @@ struct PharmaPoint {
 	{
 		return 1.0/(radius*radius);
 	}
+
+	OpenBabel::vector3 matchingVector() const
+	{
+		if (vecs.empty())
+			return OpenBabel::vector3(0, 0, 0);
+		if (pharma->name == "Aromatic" || vecs.size() == 1)
+			return vecs[0];
+
+		OpenBabel::vector3 average(0, 0, 0);
+		for (unsigned i = 0; i < vecs.size(); i++)
+			average += vecs[i];
+		average /= vecs.size();
+		return average;
+	}
+
 	//essentially in the same spot
 	bool sameLocation(const PharmaPoint& rhs) const {
 		if (fabs(x - rhs.x) > THRESHOLD)

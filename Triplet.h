@@ -407,12 +407,11 @@ protected:
 
 		if(p->vecs.size() > 0)
 		{
-			//just take first!
 			CoordinateBasis basis(*PIs[0].point, *PIs[1].point, *PIs[2].point, true);
 			if(basis.hasValidBasis())
 			{
 				hasExtra = true;
-				OpenBabel::vector3 v = p->vecs[0];
+				OpenBabel::vector3 v = p->matchingVector();
 				float x = 0;
 				float y = 0;
 				float z = 0;

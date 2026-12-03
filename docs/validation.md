@@ -145,26 +145,29 @@ query types.
 Additional ChEMBL 37 sets contain 995 and 9,987 unique molecules, each with
 one conformer per molecule. On the larger set, a three-point query produced
 the same 407 ranked hit identities and exact RMSDs on Windows and Linux,
-including consistent results with 1 and 2 threads. The 995-molecule set's
-17-point self-query returned no hits on Windows. Prefix diagnostics found one
-hit for the first four points and no hit after adding the fifth point, a
-directional hydrogen-donor point. Removing that point's vector constraint from
-the full query restores a hit on both Windows and Linux. This narrows the
-unresolved issue to directional matching for that query, but does not yet
-identify whether the cause is feature perception, vector construction, or
-matching. Windows
-single-point deletion checks found that removing only query point index 4 (the
-fifth point, `HydrogenDonor`) restores the hit; removing any other individual
-point does not. The donor point contains two emitted direction vectors. Using
-either vector individually still produces no hit, while disabling that point's
-directional constraint restores the hit. These results were reproduced on
-Windows and Linux. No scientific workaround has been applied.
+including consistent results with 1 and 2 threads. The 995-molecule set's original 17-point self-query missed on both
+platforms. Source tracing found a mismatch: database triplets encode the average of a
+multi-vector donor/acceptor point (except `Aromatic`, whose opposite vectors
+represent an unoriented plane), while query triplets used only the first
+vector. `PharmaPoint::matchingVector()` now supplies the same representative
+to both paths. This preserves the existing directional search and grid rules
+while making query-side encoding match the indexed target encoding.
 
-Remaining before a stable release: isolate why three full-feature self-queries
-miss on both builds; broaden directional-boundary coverage and exercise
-duplicate-coordinate feature cases independently; decide whether the database
-format can gain integrity/version metadata without breaking compatibility;
-broaden ranking and thread-consistency cases; run CI on clean hosted Windows
-and Linux runners; and publish representative real-library benchmark results.
+After the fix, the full queries for adenine, guanidinium and
+p-aminobenzoate each return their source molecule in the seven-molecule panel.
+Windows and Linux agree on all hit identities and RMSDs within `1e-5`; the
+regression test asserts the complete ranked hit rows. The original 17-point
+ChEMBL query now returns molecule ID 0 at RMSD `0.00056639564` on both
+platforms, identically at one and two threads. This directly resolves the
+previous multi-vector self-match failures. Broader directional geometries,
+duplicate-coordinate cases, database integrity/versioning, ranking coverage,
+and the 250,000-compound performance target remain unvalidated.
+
+Remaining before a stable release: broaden directional-boundary coverage and
+exercise duplicate-coordinate feature cases independently; decide whether the
+database format can gain integrity/version metadata without breaking
+compatibility; broaden ranking and thread-consistency cases; validate CI on the
+latest source commit; and publish representative real-library benchmark
+results.
 No stable release should be made until the remaining validation is resolved or
 clearly bounded and documented.

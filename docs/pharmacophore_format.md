@@ -104,6 +104,13 @@ The core one-to-one matching, weighted fit and reported RMSD behavior are
 consistent with tested fixture searches. Direction vectors are quantized to
 one of 32 sphere directions; the native search uses a 60-degree neighborhood
 for donor/acceptor vectors and a 45-degree neighborhood for aromatic vectors.
+When a point contains multiple vectors, Pharmer uses their arithmetic mean
+for donor/acceptor direction matching; `Aromatic` uses its first vector and
+accepts either normal direction. Query-triplet and indexed-target encoding
+now use the same representative vector. A mismatch in the original port, in
+which query triplets used only the first donor/acceptor vector while indexed
+targets used the mean, caused three full-feature self-queries to miss; the
+regression is covered by the adenine, guanidinium and p-aminobenzoate fixtures.
 This makes observed acceptance depend on the vector's position relative to
 the sphere grid rather than one smooth global cutoff. On the acetaminophen
 fixture, one donor vector rotated around a perpendicular axis remains accepted

@@ -6,10 +6,11 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
-- Narrowed the unresolved ChEMBL full-query self-match failure to the fifth,
-  directional `HydrogenDonor` point. Removing that point or disabling its
-  direction restores the hit on both Windows and Linux; either emitted donor
-  vector alone still fails.
+- Fixed multi-vector hydrogen-bond query matching: query triplets now use the
+  same averaged representative vector as indexed target triplets. The three
+  feature-panel self-queries and the 17-point ChEMBL self-query now match on
+  Linux and Windows; hit identity and RMSD agree across platforms and thread
+  counts.
 
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.

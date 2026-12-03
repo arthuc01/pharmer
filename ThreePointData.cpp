@@ -118,18 +118,7 @@ unsigned ThreePointData::vecValue(const PharmaPoint *pt, const PharmaPoint *I, c
 	if(!basis.hasValidBasis())
 		return 0;
 
-	//take average of vectors, but not for aromatic (since they're opposite)
-	vector3 v(0,0,0);
-	if(pt->pharma->name == "Aromatic" || pt->vecs.size() == 1)
-	{
-		v = pt->vecs[0];
-	}
-	else
-	{
-		for(unsigned i = 0, n = pt->vecs.size(); i < n; i++)
-			v += pt->vecs[i];
-		v /= pt->vecs.size();
-	}
+	vector3 v = pt->matchingVector();
 
 	float x = 0;
 	float y = 0;
