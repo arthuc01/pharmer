@@ -6,6 +6,7 @@
  */
 
 #include "Excluder.h"
+#include <iostream>
 #include <string>
 #include <cmath>
 

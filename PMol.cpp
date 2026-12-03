@@ -311,6 +311,7 @@ PMol* PMolReader::readPMol(FILE *f)
 //data is already initialized, just setup pointers
 unsigned PMol::setup()
 {
+	char *buffer = reinterpret_cast<char *>(this) + sizeof(PMol);
 	unsigned offset = sizeof(FloatCoord) * header.nAtoms;
 	atomtypes = (AtomTypeCnts*) &buffer[offset];
 

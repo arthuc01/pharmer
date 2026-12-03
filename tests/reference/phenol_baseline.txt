@@ -1,0 +1,28 @@
+Linux reference run
+===================
+
+Source: Pharmer upstream commit 2190ad7189d8a80abd26b3b89e2f436be559441e
+Compiler: GNU C++ 11.4.0, GNU++98 mode
+Build: CMake 3.22.1, Release
+Dependencies: Open Babel 2.4.1 (upstream commit 701f6049c483b1349118c2ff736a7f609a84dedd), JsonCpp 1.7.4 (upstream commit 48d2a69d47bbf92337a09fc1672e1bad39fdde86), Boost 1.74.0, Eigen 3.4.0
+
+Commands (run from the directory containing the fixture):
+
+  pharmer pharma -in phenol.sdf -out phenol_query.json
+  pharmer dbcreate -dbdir phenol-db -in phenol.sdf
+  pharmer dbsearch -dbdir phenol-db -in phenol_query.json -sort-rmsd -out phenol_hits.sdf
+
+Observed database summary:
+
+  1 conformations
+  1 molecules
+  4 internal pages
+
+Observed search result row:
+
+  0,0.00042719606,128,1,,0,0
+
+The result SDF is saved as `phenol_hits.sdf`. Its `rmsd` property is
+`0.000427196064`. This baseline uses a generated fixture and verifies command
+behavior and a known positive match; it does not establish broad scientific
+equivalence or cross-platform database compatibility.

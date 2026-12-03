@@ -6,6 +6,17 @@ This audit covers the complete tracked source tree at upstream commit `2190ad718
 
 The original commit is preserved by the local tag `upstream-original-2015-02-19`.
 
+The first executable Linux reference build is now defined by
+`docker/linux-reference.Dockerfile` and `CMakeLists.txt`; its toolchain and
+observed fixture behavior are recorded in `docs/building.md` and
+`tests/reference/phenol_baseline.txt`.
+
+The Linux runtime experiment exposed a JsonCpp linkage constraint: the
+upstream-era C++98 client crashes during static shutdown when linked to the
+JsonCpp 1.7.4 shared library. The same fixture passes with the pinned static
+archive. The CMake build therefore requires a static JsonCpp library unless
+an explicit library path is supplied.
+
 ## Build system and dependency inventory
 
 The only checked-in build configuration is Eclipse CDT metadata in `.project`, `.cproject`, and `CommandLine2/.cproject`. It generates GNU Make projects for Linux GCC. There is no hand-maintained Makefile or standard configure/build script. The project metadata points to a separate `smina` source/library path and links the following libraries:
@@ -16,7 +27,7 @@ The only checked-in build configuration is Eclipse CDT metadata in `.project`, `
 | Boost | Filesystem, threads, shared pointers, containers, tuples, arrays, pools, parsing helpers, gzip streams and date/time | Core; several components can be replaced or narrowed after baseline builds |
 | JsonCpp | Pharmacophore query/session JSON | Core |
 | Eigen 3 | RMSD and geometric calculations | Core |
-| BitMagic (`bm/bm.h`) | Compressed bitsets used in the search index | Core; source/build metadata does not pin a version |
+| BitMagic (`bm/bm.h`) | A legacy fingerprint helper includes BitMagic only inside a disabled `#if 0` block in `SimpleFingers.h`; no active translation unit currently uses it | Not an active dependency for the checked-in build |
 | `smina` | Optional docking/minimization and smina-formatted database fields; build metadata expects an external checkout | Optional for standalone pharmacophore screening, but compile-time coupling must be mapped |
 | FastCGI (`fcgi`, `fcgi++`) | HTTP/FastCGI server | Server-only candidate for an optional build target |
 | cgicc | FastCGI request parsing | Server-only candidate for an optional build target |
