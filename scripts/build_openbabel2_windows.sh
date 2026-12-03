@@ -23,6 +23,7 @@ python "${repo_root}/scripts/patch_openbabel2_windows.py" "${source_dir}"
 
 cmake -S "${source_dir}" -B "${deps_dir}/openbabel-build" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="${install_dir}" \
   -DEIGEN3_INCLUDE_DIR="${eigen_dir}" \
   -DBUILD_GUI=OFF -DENABLE_TESTS=OFF -DWITH_INCHI=OFF \
