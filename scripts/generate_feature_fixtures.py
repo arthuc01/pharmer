@@ -35,6 +35,20 @@ def main() -> None:
         writer.write(molecule)
         writer.close()
 
+    conformer_directory = args.output.parent / "conformers"
+    conformer_directory.mkdir(parents=True, exist_ok=True)
+    writer = Chem.SDWriter(str(conformer_directory / "acetaminophen_pair.sdf"))
+    for seed in (1729, 1731):
+        molecule = Chem.AddHs(Chem.MolFromSmiles(MOLECULES["acetaminophen"]))
+        parameters = AllChem.ETKDGv3()
+        parameters.randomSeed = seed
+        if AllChem.EmbedMolecule(molecule, parameters) < 0:
+            raise RuntimeError(f"Could not generate acetaminophen conformer {seed}")
+        AllChem.MMFFOptimizeMolecule(molecule, maxIters=500)
+        molecule.SetProp("_Name", "acetaminophen-conformer-pair")
+        writer.write(molecule)
+    writer.close()
+
 
 if __name__ == "__main__":
     main()

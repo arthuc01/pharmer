@@ -25,3 +25,7 @@ generation script are included in `scripts/generate_feature_fixtures.py`.
 This panel exercises aromatic, hydrogen-bond donor/acceptor, positive-ion,
 negative-ion, and hydrophobic feature perception. It is a regression fixture,
 not a real-library benchmark.
+
+`conformers/acetaminophen_pair.sdf` contains two distinct ETKDGv3/MMFF
+conformers with the same title. The native database loader groups sequential
+SDF records with identical titles as conformations of one molecule.

@@ -26,5 +26,7 @@ development work and do not imply a usable release.
 - Added a standard-library benchmark harness for caller-supplied licensed 3D
   libraries and multiple search thread counts. No real-library performance
   benchmark has been run.
+- Added a two-conformer same-molecule fixture. Both platforms index it as one
+  molecule/two conformations and return both conformations for its query.
 - Clean GitHub runner validation, the remaining scientific validation matrix,
   and representative performance results remain incomplete.

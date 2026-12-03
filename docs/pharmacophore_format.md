@@ -83,7 +83,7 @@ The parser also accepts points named `ExclusionSphere` with `x`, `y`, `z`, and a
 
 ## Coordinates, radii, matching, and RMSD
 
-Pharmer reads coordinates directly as doubles and does not perform a unit conversion. Molecule coordinates come from Open Babel and query coordinates come from the query parser. Use the same coordinate unit and frame for both. The expected unit for the supported file formats must be confirmed experimentally against the pinned Open Babel build before this document can make a stronger unit claim.
+Pharmer reads coordinates directly as doubles and does not perform a unit conversion. Molecule coordinates come from Open Babel and query coordinates come from the query parser. For SDF/MOL files, coordinates are in Angstroms; use Angstroms for externally supplied JSON query coordinates and keep both in the same reference frame. The phenol and acetaminophen fixtures were experimentally checked against the pinned Open Babel builds.
 
 Source-level matching facts:
 

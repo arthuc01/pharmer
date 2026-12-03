@@ -51,6 +51,12 @@ diagnostic searches are tested on both builds.
 Search ranking and RMSDs are also checked against the Linux reference values
 with an absolute tolerance of `1e-5`.
 
+A separate acetaminophen SDF with two distinct conformers and the same title is
+indexed as one molecule and two conformations on both platforms. A query from
+the first conformer returns both conformations with distinct internal data
+locations and RMSD `0.00046565995` (absolute tolerance `1e-5`). The native CLI
+does not expose a stable conformer ordinal in its result row.
+
 These are still small generated cases, not a complete equivalence claim. The
 test databases are created and searched within each platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a

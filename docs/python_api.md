@@ -62,6 +62,10 @@ queries should be preserved if they contain directional information.
 `molecule_name`, `molecule_id`, and `conformer_location`. `molecule_id` is
 Pharmer's database molecule ID; it is not guaranteed to be a source-file row
 number if the database was built from multiple files or filtered molecules.
+`conformer_location` is the native result row's internal molecular-data
+location, not a stable conformer ordinal. The original CLI does not emit its
+stored conformer index as a result field. Treat the location as opaque and
+meaningful only with the database build that produced it.
 
 The native default weighted alignment uses point weights `1/radius²`, checks
 each point displacement against its radius, and reports the unweighted RMSD

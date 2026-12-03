@@ -158,6 +158,29 @@ class ReferenceCliTests(unittest.TestCase):
                         if re.match(r"^\d+,", line)]
                 self.assertIn(molecule_id, {int(row.split(",")[5]) for row in rows})
 
+    def test_multi_conformer_database_search(self):
+        source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
+        conformers = FIXTURES / "conformers" / "acetaminophen_pair.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer conformers ") as tmp:
+            work = Path(tmp)
+            query = work / "acetaminophen.json"
+            run(executable(), "pharma", "-in", source, "-out", query)
+            database = work / "two conformers"
+            created = run(executable(), "dbcreate", "-dbdir", database,
+                          "-in", conformers)
+            self.assertIn("2\tconformations", created.stdout)
+            self.assertIn("1\tmolecules", created.stdout)
+            searched = run(executable(), "dbsearch", "-dbdir", database,
+                           "-in", query, "-sort-rmsd")
+            rows = [line for line in searched.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+            self.assertEqual(len(rows), 2, rows)
+            self.assertEqual({int(row.split(",")[5]) for row in rows}, {0})
+            self.assertEqual(len({int(row.split(",")[6]) for row in rows}), 2)
+            for row in rows:
+                self.assertTrue(math.isclose(float(row.split(",")[1]),
+                                             0.00046565995, abs_tol=1e-5))
+
 
 if __name__ == "__main__":
     unittest.main()
