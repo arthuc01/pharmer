@@ -101,11 +101,16 @@ Source-level matching facts:
 - At least three points are required; all possible point triplets are initialized from the parsed query.
 
 The core one-to-one matching, weighted fit and reported RMSD behavior are
-consistent with tested fixture searches. An acetaminophen fixture confirms
-that replacing its separated donor vectors with an orthogonal direction
-removes the self-hit on both builds. The exact angular tolerance, duplicate
-coordinate feature behavior, optional/not-present feature behavior, and exact
-inclusive point-radius boundary still need reference-executable fixtures.
+consistent with tested fixture searches. Direction vectors are quantized to
+one of 32 sphere directions; the native search uses a 60-degree neighborhood
+for donor/acceptor vectors and a 45-degree neighborhood for aromatic vectors.
+This makes observed acceptance depend on the vector's position relative to
+the sphere grid rather than one smooth global cutoff. On the acetaminophen
+fixture, one donor vector rotated around a perpendicular axis remains accepted
+at 50 degrees and is rejected at 55 degrees on both builds. Orthogonal donor
+vectors also remove the self-hit. Duplicate-coordinate feature behavior and
+optional/not-present feature behavior remain unvalidated. The tested
+inclusive point-radius edge is documented in `validation.md`.
 
 ## Query-generation note
 

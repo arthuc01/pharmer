@@ -82,8 +82,12 @@ full query returns the source molecule on both platforms at RMSD
 An acetaminophen query with two separated donor points also checks directional
 constraints. Its generated query self-matches; replacing both donor vectors
 with an orthogonal direction returns no hits on either platform. This verifies
-that directional information affects matching for this fixture. The exact
-angular cutoff is not established.
+that directional information affects matching for this fixture. Rotating one
+donor vector around a perpendicular axis preserves the hit at 50 degrees and
+removes it at 55 degrees on both platforms. Source inspection shows vectors are
+quantized onto 32 sphere directions and matched using a 60-degree neighborhood
+for donor/acceptor vectors; the observed edge depends on grid orientation, so
+there is no single smooth global cutoff to claim.
 
 Malformed JSON and truncated metadata, length-bin, point-data, and spatial
 index files are also exercised. The loader now rejects these structural
@@ -142,7 +146,7 @@ cause is feature perception, vector construction, or matching. No scientific
 workaround has been applied.
 
 Remaining before a stable release: isolate why three full-feature self-queries
-miss on both builds; measure the exact directional angular cutoff and exercise
+miss on both builds; broaden directional-boundary coverage and exercise
 duplicate-coordinate feature cases independently; test content corruption and explicit database-version
 incompatibility; broaden ranking and thread-consistency cases; run CI on clean
 hosted Windows and Linux runners; and publish representative real-library

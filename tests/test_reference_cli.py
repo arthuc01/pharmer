@@ -235,6 +235,41 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertTrue(valid_rows, valid.stdout)
             self.assertIn(0, {int(row.split(",")[5]) for row in valid_rows})
 
+            # On this fixture the 32-direction grid accepts this rotated donor
+            # at 50 degrees and rejects it at 55 degrees.
+            vector = donor_points[0]["vector"][0]
+            length = math.sqrt(sum(vector[axis] ** 2 for axis in "xyz"))
+            unit = {axis: vector[axis] / length for axis in "xyz"}
+            axis = (-unit["y"], unit["x"], 0.0)
+            axis_length = math.sqrt(sum(value * value for value in axis))
+            if axis_length < 1e-8:
+                axis = (0.0, -unit["z"], unit["y"])
+                axis_length = math.sqrt(sum(value * value for value in axis))
+            axis = tuple(value / axis_length for value in axis)
+            for degrees, expected_hit in ((50, True), (55, False)):
+                angle = math.radians(degrees)
+                cosine, sine = math.cos(angle), math.sin(angle)
+                x, y, z = (unit[key] for key in "xyz")
+                ux, uy, uz = axis
+                dot = ux*x + uy*y + uz*z
+                rotated = (
+                    x*cosine + (uy*z-uz*y)*sine + ux*dot*(1-cosine),
+                    y*cosine + (uz*x-ux*z)*sine + uy*dot*(1-cosine),
+                    z*cosine + (ux*y-uy*x)*sine + uz*dot*(1-cosine),
+                )
+                rotated_data = json.loads(json.dumps(data))
+                donor_index = data["points"].index(donor_points[0])
+                rotated_data["points"][donor_index]["vector"] = [
+                    dict(zip("xyz", rotated))]
+                rotated_query = work / f"donor-rotation-{degrees}.json"
+                rotated_query.write_text(json.dumps(rotated_data), encoding="utf-8")
+                rotated_result = run(executable(), "dbsearch", "-dbdir", database,
+                                     "-in", rotated_query, "-sort-rmsd")
+                rotated_rows = [line for line in rotated_result.stdout.splitlines()
+                                if re.match(r"^\d+,", line)]
+                self.assertEqual(bool(rotated_rows), expected_hit,
+                                 (degrees, rotated_rows))
+
             for point in donor_points:
                 point["vector"] = [{"x": 0.0, "y": 0.0, "z": 1.0}]
                 point["vector_on"] = True
