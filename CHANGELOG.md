@@ -24,8 +24,9 @@ development work and do not imply a usable release.
   Windows hit identities and RMSD ranking agree on the panel. Three full
   self-queries miss on both systems and remain under investigation.
 - Added a standard-library benchmark harness for caller-supplied licensed 3D
-  libraries and multiple search thread counts. No real-library performance
-  benchmark has been run.
+  libraries and multiple search thread counts. Recorded a small 99-molecule
+  ChEMBL 37 smoke benchmark with matching three-hit identity and RMSD results
+  across Windows and Linux; this does not measure the 250,000-compound target.
 - Added a two-conformer same-molecule fixture. Both platforms index it as one
   molecule/two conformations and return both conformations for its query.
 - Added database metadata and mapped-file length checks so truncated database

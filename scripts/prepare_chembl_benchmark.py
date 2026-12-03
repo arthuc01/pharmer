@@ -159,8 +159,8 @@ def main() -> None:
     selected = [records[int(index)] for index in picks]
 
     output.mkdir(parents=True)
-    sdf_path = output / f"{release.lower()}_diverse_{args.count}.sdf"
-    writer = Chem.SDWriter(str(sdf_path))
+    staging_sdf_path = output / ".selected_molecules.sdf"
+    writer = Chem.SDWriter(str(staging_sdf_path))
     embedding_failures = []
     selected_ids = []
     for index, (chembl_id, smiles, mol) in enumerate(selected):
@@ -182,9 +182,12 @@ def main() -> None:
         selected_ids.append(chembl_id)
     writer.close()
     if not selected_ids:
-        sdf_path.unlink(missing_ok=True)
+        staging_sdf_path.unlink(missing_ok=True)
         output.rmdir()
         raise SystemExit("No selected molecules could be embedded")
+
+    sdf_path = output / f"{release.lower()}_diverse_{len(selected_ids)}.sdf"
+    staging_sdf_path.replace(sdf_path)
 
     manifest = {
         "source": "ChEMBL web services molecule endpoint",

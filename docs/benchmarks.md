@@ -2,10 +2,11 @@
 
 The checked-in feature panel has seven generated molecules and is for
 correctness smoke tests only. It must not be used to claim screening
-throughput. `scripts/prepare_chembl_benchmark.py` is a development helper for a
-ChEMBL 37 dataset. The ChEMBL API has returned intermittent server errors
-during this preparation attempt, so no benchmark dataset or performance
-measurements have been produced yet.
+throughput. `scripts/prepare_chembl_benchmark.py` prepares a reproducible,
+diverse ChEMBL 37 sample for real-chemistry measurements. An initial
+99-molecule sample has been benchmarked on the local Windows build and pinned
+Linux reference. This small run validates the benchmark path; it does not
+establish large-library performance or the 250,000-compound target.
 
 ## Harness
 
@@ -48,16 +49,18 @@ possible. Report unique molecules and conformers separately. A
 single-conformer-per-molecule input does not measure the cost or benefits of
 conformer expansion.
 
-## ChEMBL 37 1,000-molecule preparation
+## ChEMBL 37 sample preparation
 
 `scripts/prepare_chembl_benchmark.py` requests the official ChEMBL web services
-and fails if the API no longer reports the pinned `ChEMBL_37` release. Its
-live molecule-page retrieval has not completed successfully yet. It samples
-pages across the molecule catalog with a deterministic query, filters for
+and fails if the API no longer reports the pinned `ChEMBL_37` release. A small
+sample was prepared successfully after earlier intermittent API errors. The
+helper samples pages across the molecule catalog with a deterministic query, filters for
 structures with canonical SMILES and molecular weight 150–700 Da, selects a
 Morgan-fingerprint-diverse subset with a fixed seed, and generates one 3D
 conformer per molecule using RDKit ETKDGv3 and MMFF optimization where
-parameters are available. The script writes the exact selected ChEMBL IDs,
+parameters are available. When embedding fails for a selected structure, the
+SDF filename reflects the number actually generated. The script writes the
+exact selected ChEMBL IDs,
 sampling offsets, RDKit version, license, preparation settings and SDF SHA-256
 to an adjacent `manifest.json`.
 
@@ -80,6 +83,41 @@ describes the paginated API, and the [ChEMBL site](https://www.ebi.ac.uk/chembl/
 states its current license.
 
 ## Dataset and interpretation
+
+### Initial real-chemistry run (2026-12-03)
+
+The live ChEMBL 37 API reported status `UP`. The preparation helper sampled
+eight catalog pages of 100 records, selected 100 structures by Morgan
+fingerprint MaxMin picking, and produced 99 ETKDGv3 conformers; embedding
+failed for `CHEMBL4636661`. The SDF contains 99 unique molecules and 99
+conformers, is 474,485 bytes, and has SHA-256
+`c98df0fba9f170c04bbbbab59fc33a00f46dfb8e3df600020c1adeca716c8fe2`.
+Its generated 17-feature self-query returned zero hits on both systems. This
+is consistent with the unresolved full-feature self-query issue described in
+`validation.md`, and is not counted as a positive scientific check.
+
+For a screening-path smoke benchmark, a second query retained the first three
+points from the same native-generated query (query SHA-256
+`d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`). It
+returned three ranked hits on both platforms. Hit identities and RMSDs matched
+exactly across platforms and remained identical for 1 and 2 threads over
+three runs. The query matches 3 of 99 molecules (3.03%).
+
+| Platform | Threads | Build wall time | Database size | Peak build working set | Median search wall time |
+|---|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 0.870 s | 18,285,411 B | 28,237,824 B | 0.062 s |
+| Windows x86-64 | 2 | 0.821 s | 18,285,411 B | 28,241,920 B | 0.062 s |
+| Linux reference container | 1 | 3.978 s | 18,060,084 B | 30,666,752 B | 1.327 s |
+| Linux reference container | 2 | 4.846 s | 18,060,084 B | 30,539,776 B | 0.708 s |
+
+The Linux database was built and searched inside Docker with the SDF mounted
+from the Windows workspace, so these timings include cross-filesystem I/O and
+are not a fair platform speed comparison. Linux and Windows used the same SDF
+and query hashes. Result export produced 7,480 bytes on Windows and 7,244
+bytes on Linux; output metadata may differ between platform builds. The full
+JSON reports and generated dataset remain in ignored `build/` artifacts and
+are not committed. This 99-molecule measurement is a smoke test, not a 1k
+library benchmark.
 
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
