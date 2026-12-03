@@ -27,7 +27,8 @@ development work and do not imply a usable release.
   libraries and multiple search thread counts. Fixed result-pipe deadlocks by
   capturing output in temporary files and added large-output and timeout tests.
   Recorded near-1k and near-10k ChEMBL 37 runs with matching hit identities and
-  RMSDs across Windows and Linux; neither measures the 250,000-compound target.
+  RMSDs across Windows and Linux, plus a 50k duplicate-structure stress run;
+  the ChEMBL runs do not measure the 250,000-compound target.
 - Added a two-conformer same-molecule fixture. Both platforms index it as one
   molecule/two conformations and return both conformations for its query.
 - Added database metadata and mapped-file length checks so truncated database

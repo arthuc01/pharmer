@@ -226,6 +226,10 @@ only confirms repeatable empty results.
 | Windows / 10k | 2 | 6.269 s | 665,319,225 B | 26,320,896 B | 0.324 s |
 | Linux / 10k | 1 | 20.379 s | 665,302,794 B | 28,893,184 B | 0.620 s |
 | Linux / 10k | 2 | 22.251 s | 665,302,794 B | 28,889,088 B | 0.465 s |
+| Windows / 50k | 1 | 60.581 s | 3,297,159,225 B | 36,671,488 B | 0.075 s |
+| Windows / 50k | 2 | 50.348 s | 3,297,159,225 B | 36,945,920 B | 0.123 s |
+| Linux / 50k | 1 | 120.072 s | 3,297,142,794 B | 39,149,568 B | 0.154 s |
+| Linux / 50k | 2 | 99.640 s | 3,297,142,794 B | 39,366,656 B | 0.203 s |
 
 Search medians are from three subprocess runs; the CLI's own timer rounded these
 short searches to `0.00 s`. Cold-start/cache variation is visible in the
@@ -233,6 +237,17 @@ individual wall times, so the medians are infrastructure measurements only.
 The binaries used Open Babel 2.4.1; Windows used UCRT64 GCC 16.2.0 and Boost
 1.92.0, while the pinned Linux reference uses GCC 11.4.0 and Boost 1.74.0.
 Database sizes differ slightly because the native binary layouts differ.
-These results validate the harness and 1k/10k database path; they are not
+These results validate 1k/10k/50k file and indexing paths; they are not
 representative screening-performance evidence and say nothing about the
 250,000-compound target.
+
+The 50k synthetic run used 50,000 title-unique phenol records (one unique
+chemical structure, one conformer per record; 64,750,000 input bytes) and a
+five-point guanidinium negative query. The SDF SHA-256 was
+`b4ab67bea4eb08ee8d7c99825a73b8181d14b0128750ecc9052e72448134f3c0`; the
+query SHA-256 was
+`685380a11887b90331b0d5730bf316c8a5a40c59cd442de4de83bdd1e07b8d5e`.
+All runs returned zero hits, so their result consistency is trivial. This
+large-file/index stress case is not diverse chemistry and is excluded from the
+real-library results above. Linux timings include the Windows-hosted Docker
+mount and should not be compared directly with native Windows timings.
