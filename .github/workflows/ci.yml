@@ -68,7 +68,10 @@ jobs:
       - name: Build
         run: cmake --build build-win --parallel 2
       - name: Run Windows regression
-        run: ctest --test-dir build-win --output-on-failure
+        run: |
+          ctest_exe="$(cygpath -m "$(command -v ctest)")"
+          PATH="$(cygpath -wp "$PATH")" "$ctest_exe" \
+            --test-dir build-win --output-on-failure
       - name: Assemble portable Windows ZIP
         run: |
           python scripts/package_windows.py \
