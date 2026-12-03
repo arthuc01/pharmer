@@ -163,11 +163,23 @@ previous multi-vector self-match failures. Broader directional geometries,
 duplicate-coordinate cases, database integrity/versioning, ranking coverage,
 and the 250,000-compound performance target remain unvalidated.
 
+An additional 14-point query for ChEMBL 37 record `CHEMBL1917206` exposed a
+separate unresolved miss. Linux and Windows generate identical query JSON.
+The full query returns molecule ID 0 from databases built from the first 1,000
+records (and smaller subsets), but not from the existing 9,987-record database
+on either platform. Prefixes through eight points still return molecule ID 0;
+adding point 9, a directional `HydrogenAcceptor`, removes it. Removing only that
+point's direction restores the hit. A fresh Windows 9,987-record database
+reproduces the result. The cause has not been established; feature-vector
+perception and triplet-index completeness remain under investigation. This
+means full-feature self-match coverage is still incomplete despite the three
+fixed feature-panel cases and the separate 17-point ChEMBL query passing.
+
 Remaining before a stable release: broaden directional-boundary coverage and
-exercise duplicate-coordinate feature cases independently; decide whether the
-database format can gain integrity/version metadata without breaking
-compatibility; broaden ranking and thread-consistency cases; validate CI on the
-latest source commit; and publish representative real-library benchmark
-results.
+resolve the `CHEMBL1917206` scale-dependent self-match miss; exercise
+duplicate-coordinate feature cases independently; decide whether the database
+format can gain integrity/version metadata without breaking compatibility;
+broaden ranking and thread-consistency cases; validate CI on the latest source
+commit; and publish representative real-library benchmark results.
 No stable release should be made until the remaining validation is resolved or
 clearly bounded and documented.

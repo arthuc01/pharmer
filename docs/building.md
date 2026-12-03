@@ -24,11 +24,16 @@ support are optional and disabled by default.
 ## Native Windows development build
 
 A native Windows x86-64 MinGW-w64/UCRT build against Open Babel 2.4.1 has been
-demonstrated locally. Open Babel 3 is incompatible with Pharmer's original
-API and must not be used. The local dependency was built from the pinned
-Open Babel source commit and Eigen 3.4.0 commit with compatibility-only
-changes for modern GCC and MinGW. A CI recipe and ZIP packager now exist; their GitHub runner execution
-is pending. The successful local build is not an end-user installation recipe.
+demonstrated locally and on a clean GitHub Windows runner. Open Babel 3 is
+incompatible with Pharmer's original API and must not be used. The Windows
+workflow builds Open Babel from the pinned source commit, packages the runtime
+DLLs and data, and tests the extracted ZIP from an unrelated working directory
+with a restricted `PATH`. The current source's Windows build, tests, packaging
+and isolated-path smoke test passed in [Actions run 7](https://github.com/arthuc01/pharmer/actions/runs/47189202302).
+The pinned Linux reference build and regression tests also passed in run 7.
+A new workflow check for extracting the ZIP under a non-ASCII directory is
+pending after local validation. The ZIP is a development artifact, not a stable
+release.
 
 Relevant CMake settings for that build were:
 
@@ -51,5 +56,6 @@ ctest --test-dir build-win --output-on-failure
 | Open Babel | 2.4.1 pinned source | 2.4.1 same source commit, locally patched for modern toolchain |
 | JsonCpp | 1.7.4 pinned source, static | MSYS2 package, static link |
 
-The local Windows package versions are observations, not yet a pinned CI
-lock. See `docs/development_plan.md` for remaining work.
+The Windows Actions runner still installs live MSYS2 package versions, so its
+compiler and system dependency packages are not fully locked. See
+`docs/development_plan.md` for remaining work.

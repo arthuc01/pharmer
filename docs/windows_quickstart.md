@@ -1,15 +1,17 @@
 # Windows quickstart
 
-The dependency-closed ZIP is assembled by the Windows CI workflow, but that
-workflow has not yet run on GitHub Actions and no stable release has been
-published. The same ZIP layout passed a local smoke test with Pharmer DLL
-lookup restricted to the extracted package and Windows system directory.
+The dependency-closed ZIP is assembled by the Windows CI workflow. Its current
+build passed on a clean GitHub Windows runner, including an extracted-package
+smoke test with Pharmer DLL lookup restricted to the package and Windows
+system directory. The [run 7 artifact](https://github.com/arthuc01/pharmer/actions/runs/47189202302)
+is a development build; no stable release has been published.
 
 Use the ZIP artifact from a successful Windows CI run:
 
-1. Extract it to a writable folder with an ASCII-only path, such as
-   `C:\PharmerPortable`. Open Babel 2.4.1 cannot resolve its runtime data
-   under a non-ASCII package path.
+1. Extract it to a writable folder, such as `C:\PharmerPortable`. The Python
+   API supports package folders with spaces and non-ASCII characters by using
+   a temporary ASCII drive alias for Open Babel's runtime data. The native
+   `pharmer.cmd` launcher still requires an ASCII-only package path.
 2. Install ordinary Python 3.9 or later if it is not already present; no
    Python packages are required.
 3. Put the input SDF in a writable working folder. Add the ZIP's `python`

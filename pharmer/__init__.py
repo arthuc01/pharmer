@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import csv
+import ctypes
 import json
 import math
 import os
 from pathlib import Path
 import shutil
+import string
 import subprocess
 import tempfile
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional, Union
+import weakref
 
 __version__ = "0.1.0-dev"
 
@@ -165,12 +168,17 @@ class Pharmer:
             raise FileNotFoundError("Could not find Pharmer; pass executable= or set PHARMER_EXECUTABLE")
         self.executable = str(candidate)
         self._bundle_root = None
+        self._package_root = None
+        self._bundle_alias = None
         executable_path = Path(self.executable).resolve()
         if executable_path.parent.name.lower() == "bin":
-            self._bundle_root = executable_path.parent.parent
-            if not str(self._bundle_root).isascii():
-                raise OSError(
-                    "Extract the Pharmer package to an ASCII-only path; Open Babel 2 cannot resolve its runtime data under a non-ASCII directory")
+            self._package_root = executable_path.parent.parent
+            self._bundle_root = self._package_root
+            if os.name == "nt" and not str(self._package_root).isascii():
+                self._bundle_root, device, target = _windows_ascii_alias(self._package_root)
+                self._bundle_alias = weakref.finalize(
+                    self, _remove_windows_alias, device, target)
+                self.executable = str(self._bundle_root / "bin" / executable_path.name)
         self.timeout = timeout
 
     def _environment(self) -> dict[str, str]:
@@ -191,8 +199,21 @@ class Pharmer:
 
     def _path_arg(self, path: Union[str, os.PathLike[str]]) -> Union[str, os.PathLike[str]]:
         if self._bundle_root is not None:
-            return Path(path).resolve()
+            resolved = Path(path).resolve()
+            if self._package_root is not None:
+                try:
+                    relative = resolved.relative_to(self._package_root)
+                except ValueError:
+                    pass
+                else:
+                    return self._bundle_root / relative
+            return resolved
         return path
+
+    def close(self) -> None:
+        """Release a temporary Windows drive alias, if this package needs one."""
+        if self._bundle_alias is not None and self._bundle_alias.alive:
+            self._bundle_alias()
 
     def _run(self, args: Iterable[Union[str, os.PathLike[str]]], timeout: Optional[float] = None) -> subprocess.CompletedProcess[str]:
         try:
@@ -310,6 +331,40 @@ def _decode(value: Any) -> str:
     if value is None:
         return ""
     return value.decode("utf-8", errors="replace") if isinstance(value, bytes) else str(value)
+
+
+def _remove_windows_alias(device: str, target: str) -> None:
+    """Release a temporary ASCII drive alias for a Unicode package path."""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        define = kernel32.DefineDosDeviceW
+        define.argtypes = [ctypes.c_ulong, ctypes.c_wchar_p, ctypes.c_wchar_p]
+        define.restype = ctypes.c_int
+        define(0x1 | 0x2 | 0x4 | 0x8, device, target)
+    except (AttributeError, OSError):
+        pass
+
+
+def _windows_ascii_alias(path: Path) -> tuple[Path, str, str]:
+    """Expose a Unicode package directory through a temporary drive letter."""
+    if not path.drive or path.drive.startswith("\\\\"):
+        raise OSError("Unicode Pharmer package paths must be on a local drive")
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetLogicalDrives.restype = ctypes.c_ulong
+    define = kernel32.DefineDosDeviceW
+    define.argtypes = [ctypes.c_ulong, ctypes.c_wchar_p, ctypes.c_wchar_p]
+    define.restype = ctypes.c_int
+
+    target = "\\??\\" + str(path)
+    occupied = kernel32.GetLogicalDrives()
+    flags = 0x1 | 0x8  # DDD_RAW_TARGET_PATH | DDD_NO_BROADCAST_SYSTEM
+    for letter in reversed(string.ascii_uppercase):
+        if occupied & (1 << (ord(letter) - ord("A"))):
+            continue
+        device = f"{letter}:"
+        if define(flags, device, target):
+            return Path(f"{letter}:\\"), device, target
+    raise OSError("Could not create a temporary drive alias for the Pharmer package")
 
 
 __all__ = ["Pharmer", "Pharmacophore", "SearchHit", "PharmerError", "PharmerTimeoutError"]

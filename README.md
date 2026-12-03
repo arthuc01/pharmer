@@ -9,11 +9,13 @@ pass the seven-molecule feature panel with matching hit identities and RMSD
 ranking. Multi-vector hydrogen-bond query points now use the same average
 vector as indexed target points, restoring the three previously missing full
 self-hits. The 17-point ChEMBL self-query also matches on both platforms with
-one and two search threads. Hosted Windows build, tests and portable ZIP
-smoke-test passed on an earlier source revision; hosted Linux build and tests
-also passed. The current multi-vector fix passed local Windows and Linux CTest;
-its hosted run is pending. Broader scientific validation and representative
-large-library benchmarks remain incomplete.
+one and two search threads. Actions run 7 passed Linux and Windows builds and
+tests, plus Windows ZIP packaging and an isolated-path smoke test. The Python
+wrapper now maps Unicode package paths through a temporary drive alias; its
+local packaged smoke test passed and the updated hosted check is pending. An
+additional 14-point ChEMBL query exposed an unresolved directional self-match
+miss in the 9,987-molecule database; broader scientific validation and
+representative large-library benchmarks remain incomplete.
 
 Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
 Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*
@@ -58,7 +60,7 @@ molecules in the database. For externally derived pharmacophores, see the
 ## Build and run
 
 - [Native Windows quickstart](docs/windows_quickstart.md) (a portable package
-  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47181963567)).
+  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47189202302)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).

@@ -109,10 +109,12 @@ validation matrix for a stable release.
 The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass
 the current CLI and Python integration cases. A local Windows ZIP with DLL
 closure and runtime data passed a smoke test from an extracted directory with
-restricted `PATH`. Hosted Linux and Windows build/test/package jobs passed on
-prior source revisions; the latest source changes still need hosted CI. Large
-representative performance measurement remains outstanding; scientific
-coverage and remaining cases are summarized in `validation.md`.
+restricted `PATH` on the current hosted Windows build. Both jobs in Actions
+run 7 passed. The packaged Python API also passed locally from an extracted
+folder with spaces and a non-ASCII character after using a temporary drive
+alias. A new workflow check for that path is pending. Large representative
+performance measurement remains outstanding; scientific coverage and
+remaining cases are summarized in `validation.md`.
 
 ## Recommended porting order
 
