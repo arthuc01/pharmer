@@ -119,6 +119,35 @@ JSON reports and generated dataset remain in ignored `build/` artifacts and
 are not committed. This 99-molecule measurement is a smoke test, not a 1k
 library benchmark.
 
+### ChEMBL 37 near-1k cross-platform run
+
+The helper was run with `--count 1000 --candidate-pages 8 --page-size 1000`.
+It selected 7,305 usable candidates; five selected structures failed
+embedding, leaving 995 unique molecules and 995 conformers. RDKit was
+2026.09.2. The SDF is 4,619,594 bytes with SHA-256
+`6f06d3cfb3dde7314086450fb12327124e841040f9e18b69bb444b35944c13f0`.
+The query retained the first three points from a 17-point Pharmer-generated
+query for the first SDF record; its SHA-256 is
+`eb183bdbe1c41dc00294aed4f8d4de4e0d6e9c27c3d96390a52be0f29f342d7b`.
+It returned 43 hits (4.32% molecule selectivity). Linux and Windows produced
+the same ranked hit identities and exactly equal RMSDs. Within each platform,
+hit ordering and RMSDs were identical for 1 and 2 threads over three repeats.
+
+| Platform | Threads | Build wall time | Database size | Peak build working set | Median search wall time |
+|---|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 3.535 s | 104,076,906 B | 55,365,632 B | 0.061 s |
+| Windows x86-64 | 2 | 3.537 s | 104,076,906 B | 55,623,680 B | 0.062 s |
+| Linux reference container | 1 | 13.330 s | 103,790,139 B | 57,434,112 B | 1.469 s |
+| Linux reference container | 2 | 11.640 s | 103,773,755 B | 57,425,920 B | 0.915 s |
+
+The Linux measurements include Docker access to the SDF mounted from the
+Windows workspace and are not a fair platform speed comparison. Native
+database sizes differ, including a small Linux thread-count variation. SDF
+export produced 104,772 bytes on Windows and 101,439 bytes on Linux. These
+figures are initial cross-platform performance observations, not a benchmark
+of the 250,000-compound target. Full reports, dataset manifest and data remain
+in ignored `build/` artifacts.
+
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
 retain attribution, and check the licence of any separately derived data.
