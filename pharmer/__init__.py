@@ -361,7 +361,10 @@ def _windows_ascii_alias(path: Path) -> tuple[Path, str, str]:
     define.argtypes = [ctypes.c_ulong, ctypes.c_wchar_p, ctypes.c_wchar_p]
     define.restype = ctypes.c_int
 
-    target = "\\??\\" + str(path)
+    # DefineDosDeviceW receives an NT path when DDD_RAW_TARGET_PATH is set;
+    # normalize separators because MSYS2's UCRT Python can preserve forward
+    # slashes in otherwise valid Windows paths.
+    target = "\\??\\" + str(path).replace("/", "\\")
     occupied = kernel32.GetLogicalDrives()
     flags = 0x1 | 0x8  # DDD_RAW_TARGET_PATH | DDD_NO_BROADCAST_SYSTEM
     for letter in reversed(string.ascii_uppercase):
