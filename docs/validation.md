@@ -75,6 +75,12 @@ Its generated query contains two `Aromatic` and two `Hydrophobic` points. The
 full query returns the source molecule on both platforms at RMSD
 `0.00037802677` (absolute tolerance `1e-5`).
 
+An acetaminophen query with two separated donor points also checks directional
+constraints. Its generated query self-matches; replacing both donor vectors
+with an orthogonal direction returns no hits on either platform. This verifies
+that directional information affects matching for this fixture. The exact
+angular cutoff is not established.
+
 Malformed JSON and truncated metadata, length-bin, point-data, and spatial
 index files are also exercised. The loader now rejects these structural
 truncations with an error instead of aborting. The native database format has
@@ -120,9 +126,9 @@ for these fixtures only; they do not prove equivalence across all molecules or
 query types.
 
 Remaining before a stable release: isolate why three full-feature self-queries
-miss on both builds; exercise directional constraints and duplicate-coordinate
-feature cases independently; establish exact inclusive tolerance-boundary
-behavior; test content corruption and explicit database-version
+miss on both builds; measure the exact directional angular cutoff and exercise
+duplicate-coordinate feature cases independently; establish exact inclusive
+tolerance-boundary behavior; test content corruption and explicit database-version
 incompatibility; broaden ranking and thread-consistency cases; run CI on clean
 hosted Windows and Linux runners; and publish representative real-library
 benchmark results. No stable release should be made until the remaining

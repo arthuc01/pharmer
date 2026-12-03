@@ -215,6 +215,37 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(row.split(",")[1]),
                                              0.00037802677, abs_tol=1e-5), row)
 
+    def test_directional_vector_constraint(self):
+        source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer direction ") as tmp:
+            work = Path(tmp)
+            query = work / "acetaminophen.json"
+            run(executable(), "pharma", "-in", source, "-out", query)
+            data = json.loads(query.read_text(encoding="utf-8"))
+            donor_points = [point for point in data["points"]
+                            if point["name"] == "HydrogenDonor"]
+            self.assertGreaterEqual(len(donor_points), 2)
+            database = work / "acetaminophen database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+
+            valid = run(executable(), "dbsearch", "-dbdir", database,
+                        "-in", query, "-sort-rmsd")
+            valid_rows = [line for line in valid.stdout.splitlines()
+                          if re.match(r"^\d+,", line)]
+            self.assertTrue(valid_rows, valid.stdout)
+            self.assertIn(0, {int(row.split(",")[5]) for row in valid_rows})
+
+            for point in donor_points:
+                point["vector"] = [{"x": 0.0, "y": 0.0, "z": 1.0}]
+                point["vector_on"] = True
+            wrong_direction = work / "orthogonal donor vectors.json"
+            wrong_direction.write_text(json.dumps(data), encoding="utf-8")
+            rejected = run(executable(), "dbsearch", "-dbdir", database,
+                           "-in", wrong_direction, "-sort-rmsd")
+            rejected_rows = [line for line in rejected.stdout.splitlines()
+                             if re.match(r"^\d+,", line)]
+            self.assertEqual(rejected_rows, [], rejected.stdout)
+
     def test_feature_tolerance_boundary_bracket(self):
         source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
         with tempfile.TemporaryDirectory(prefix="pharmer tolerance ") as tmp:

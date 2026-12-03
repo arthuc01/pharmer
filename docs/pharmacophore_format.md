@@ -101,9 +101,11 @@ Source-level matching facts:
 - At least three points are required; all possible point triplets are initialized from the parsed query.
 
 The core one-to-one matching, weighted fit and reported RMSD behavior are
-consistent with the tested fixture searches. Direction-vector tolerances,
-duplicate feature handling, optional/not-present feature behavior, and exact
-inclusive boundary behavior still need reference-executable fixtures.
+consistent with tested fixture searches. An acetaminophen fixture confirms
+that replacing its separated donor vectors with an orthogonal direction
+removes the self-hit on both builds. The exact angular tolerance, duplicate
+coordinate feature behavior, optional/not-present feature behavior, and exact
+inclusive point-radius boundary still need reference-executable fixtures.
 
 ## Query-generation note
 
