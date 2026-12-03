@@ -125,9 +125,10 @@ cross-platform database incompatibility. These results establish agreement
 for these fixtures only; they do not prove equivalence across all molecules or
 query types.
 
-An additional ChEMBL 37 set contains 995 unique molecules and 995 conformers.
-A three-point query produced the same 43 ranked hit identities and exact RMSDs
-on Windows and Linux, including consistent results with 1 and 2 threads. Its
+Additional ChEMBL 37 sets contain 995 and 9,987 unique molecules, each with
+one conformer per molecule. On the larger set, a three-point query produced
+the same 407 ranked hit identities and exact RMSDs on Windows and Linux,
+including consistent results with 1 and 2 threads. The 995-molecule set's
 17-point self-query returned no hits on Windows. Prefix diagnostics found one
 hit for the first four points and no hit after adding the fifth point, a
 directional hydrogen-donor point. Removing that point's vector constraint from

@@ -11,6 +11,7 @@ import platform
 import re
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Optional
 
@@ -73,25 +74,32 @@ def peak_working_set(pid: int) -> Optional[int]:
 def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dict:
     command = [engine.executable, *args]
     started = time.perf_counter()
-    process = subprocess.Popen(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-        encoding="utf-8", errors="replace", env=engine._environment(),
-        cwd=engine._bundle_root)
-    peak = None
-    try:
-        while process.poll() is None:
-            value = peak_working_set(process.pid)
-            if value is not None:
-                peak = max(peak or 0, value)
-            if timeout is not None and time.perf_counter() - started > timeout:
+    # File-backed pipes avoid deadlock when a broad query emits more results
+    # than the platform's anonymous-pipe buffer can hold.
+    with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
+        process = subprocess.Popen(
+            command, stdout=stdout_file, stderr=stderr_file,
+            env=engine._environment(), cwd=engine._bundle_root)
+        peak = None
+        try:
+            while process.poll() is None:
+                value = peak_working_set(process.pid)
+                if value is not None:
+                    peak = max(peak or 0, value)
+                if timeout is not None and time.perf_counter() - started > timeout:
+                    raise TimeoutError(
+                        f"Pharmer exceeded benchmark timeout of {timeout}s")
+                time.sleep(0.05)
+            process.wait()
+        except BaseException:
+            if process.poll() is None:
                 process.kill()
-                raise TimeoutError(f"Pharmer exceeded benchmark timeout of {timeout}s")
-            time.sleep(0.05)
-        stdout, stderr = process.communicate()
-    except BaseException:
-        process.kill()
-        process.communicate()
-        raise
+            process.wait()
+            raise
+        stdout_file.seek(0)
+        stderr_file.seek(0)
+        stdout = stdout_file.read().decode("utf-8", errors="replace")
+        stderr = stderr_file.read().decode("utf-8", errors="replace")
     wall = time.perf_counter() - started
     if process.returncode:
         raise RuntimeError(

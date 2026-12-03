@@ -182,4 +182,9 @@ if(BUILD_TESTING)
             "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_python_api.py"
     )
+    add_test(
+        NAME benchmark_harness
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_benchmark_harness.py"
+    )
 endif()

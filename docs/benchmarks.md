@@ -148,6 +148,33 @@ figures are initial cross-platform performance observations, not a benchmark
 of the 250,000-compound target. Full reports, dataset manifest and data remain
 in ignored `build/` artifacts.
 
+### ChEMBL 37 near-10k cross-platform run
+
+The helper was run with `--count 10000 --candidate-pages 30 --page-size 1000`.
+It selected 28,533 usable candidates and generated 9,987 unique molecules with
+9,987 conformers; 13 structures failed embedding. The SDF is 44,917,903 bytes
+with SHA-256
+`dad18a22ca1285b1005c9ba9ca927a72c74a363a853bea9d206619142e3557cd`.
+This run used the same three-point query and query hash as the near-1k run. It
+returned 407 hits (4.07% molecule selectivity). The ranked hit identities and
+RMSDs matched exactly between Windows and Linux, and stayed identical at 1 and
+2 threads for three repeats on each platform.
+
+| Platform | Threads | Build wall time | Database size | Peak build working set | Median search wall time |
+|---|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 55.773 s | 952,969,371 B | 279,011,328 B | 0.074 s |
+| Windows x86-64 | 2 | 53.184 s | 952,969,371 B | 278,814,720 B | 0.085 s |
+| Linux reference container | 1 | 146.522 s | 945,371,244 B | 280,883,200 B | 1.060 s |
+| Linux reference container | 2 | 122.684 s | 945,371,244 B | 281,427,968 B | 1.110 s |
+
+The Linux build and searches include Docker access to files mounted from the
+Windows workspace, so the wall times are not a platform speed comparison.
+Result export produced 979,308 bytes on Windows and 948,161 bytes on Linux.
+This is one real-library scale point with one conformer per molecule and one
+three-point query. It does not establish performance for larger queries,
+multiple conformers, or the 250,000-compound target. Full reports, dataset
+manifest and data remain in ignored `build/` artifacts.
+
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
 retain attribution, and check the licence of any separately derived data.
