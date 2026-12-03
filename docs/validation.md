@@ -102,16 +102,22 @@ streams are now opened in binary mode. After the fix, point records are 64
 bytes on both systems and both searches return the baseline hit. Geo page
 records still have different platform layouts and remain incompatible.
 
-## Outstanding scientific matrix
+## Coverage and remaining checks
 
-Still required before a stable release:
+The fixed feature panel covers aromatic, donor, acceptor, positive-ion,
+negative-ion and hydrophobic feature perception. Additional checks cover a
+two-conformer record, rigid rotation/translation, a known negative query,
+repeated single/multithreaded searches, RMSD ranking, a narrow tolerance
+neighborhood, malformed JSON, structural truncation of database files, and
+cross-platform database incompatibility. These results establish agreement
+for these fixtures only; they do not prove equivalence across all molecules or
+query types.
 
-- Feature perception for aromatic, donor, acceptor, positive/negative ion,
-  hydrophobic, and directional points across a chemically diverse fixture set.
-- Multiple conformers, repeated same-type points, and transformed structures.
-- Positive and negative queries, tolerance boundaries, and RMSD ranking.
-- Database completeness, content-level corruption, and version checks.
-- Single/multithreaded consistency across repeated runs and larger fixtures.
-- Clean Windows ZIP extraction and execution independent of developer paths.
-
-No discrepancy in the remaining matrix has been tested or resolved yet.
+Remaining before a stable release: isolate why three full-feature self-queries
+miss on both builds; exercise directional constraints and repeated same-type
+points independently; establish exact inclusive tolerance-boundary behavior;
+test content corruption and explicit database-version incompatibility; broaden
+ranking and thread-consistency cases; run CI on clean hosted Windows and Linux
+runners; and publish representative real-library benchmark results. No stable
+release should be made until the remaining validation is resolved or clearly
+bounded and documented.

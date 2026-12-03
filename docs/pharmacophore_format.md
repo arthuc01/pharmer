@@ -1,6 +1,10 @@
 # Pharmer pharmacophore format
 
-> Source audit draft. This describes behavior found in upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e`. It has not been checked against a built executable yet. Do not treat untested JSON edge cases as a stable API contract.
+This describes behavior found in upstream commit
+`2190ad7189d8a80abd26b3b89e2f436be559441e`. Common fields and search behavior
+have been exercised against the pinned Linux reference and native Windows
+builds. Directional and optional-feature edge cases remain source-audited only;
+those details are not a complete executable compatibility guarantee.
 
 ## Supported query inputs
 
@@ -96,7 +100,10 @@ Source-level matching facts:
 - `-unweighted-rmsd` computes an unweighted alignment instead.
 - At least three points are required; all possible point triplets are initialized from the parsed query.
 
-These are source findings, not cross-platform validation results. Direction-vector tolerances, duplicate feature handling, optional/not-present feature behavior, and exact boundary behavior still need reference-executable fixtures.
+The core one-to-one matching, weighted fit and reported RMSD behavior are
+consistent with the tested fixture searches. Direction-vector tolerances,
+duplicate feature handling, optional/not-present feature behavior, and exact
+inclusive boundary behavior still need reference-executable fixtures.
 
 ## Query-generation note
 

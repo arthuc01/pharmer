@@ -1,8 +1,11 @@
 # Benchmarks
 
-No representative performance benchmark has been run yet. The checked-in
-feature panel has seven generated molecules and is for correctness smoke tests
-only. It must not be used to claim screening throughput.
+The checked-in feature panel has seven generated molecules and is for
+correctness smoke tests only. It must not be used to claim screening
+throughput. `scripts/prepare_chembl_benchmark.py` is a development helper for a
+ChEMBL 37 dataset. The ChEMBL API has returned intermittent server errors
+during this preparation attempt, so no benchmark dataset or performance
+measurements have been produced yet.
 
 ## Harness
 
@@ -39,12 +42,42 @@ python scripts/benchmark.py `
 ```
 
 The output directory must not exist. Keep dataset version, preparation command,
-conformer generation method and query files with the resulting report. The
-script does not generate conformers or select molecules; supply a diverse,
-prepared 3D library and externally generated queries. Run separate input sets
-near 1k, 10k, 50k, 250k and 1m unique molecules where possible. Report unique
-molecules and conformers separately. A single-conformer-per-molecule input
-does not measure the cost or benefits of conformer expansion.
+conformer generation method and query files with the resulting report. Run
+separate input sets near 1k, 10k, 50k, 250k and 1m unique molecules where
+possible. Report unique molecules and conformers separately. A
+single-conformer-per-molecule input does not measure the cost or benefits of
+conformer expansion.
+
+## ChEMBL 37 1,000-molecule preparation
+
+`scripts/prepare_chembl_benchmark.py` requests the official ChEMBL web services
+and fails if the API no longer reports the pinned `ChEMBL_37` release. Its
+live molecule-page retrieval has not completed successfully yet. It samples
+pages across the molecule catalog with a deterministic query, filters for
+structures with canonical SMILES and molecular weight 150–700 Da, selects a
+Morgan-fingerprint-diverse subset with a fixed seed, and generates one 3D
+conformer per molecule using RDKit ETKDGv3 and MMFF optimization where
+parameters are available. The script writes the exact selected ChEMBL IDs,
+sampling offsets, RDKit version, license, preparation settings and SDF SHA-256
+to an adjacent `manifest.json`.
+
+Example (development machine with RDKit already installed):
+
+```powershell
+python scripts/prepare_chembl_benchmark.py `
+  --output build\chembl37-diverse-1000 `
+  --count 1000 --candidate-pages 30
+```
+
+RDKit is only needed for this development dataset-preparation step; it is not a
+PharmerPortable runtime dependency. Keep the generated SDF outside Git. The
+initial set contains one generated conformer per molecule, so it measures
+single-conformer screening and must not be presented as a multi-conformer
+benchmark. ChEMBL is licensed CC BY-SA 3.0; preserve attribution and license
+terms for any redistribution of the derived set. The official [ChEMBL data
+services documentation](https://chembl.gitbook.io/chembl-interface-documentation/web-services/chembl-data-web-services)
+describes the paginated API, and the [ChEMBL site](https://www.ebi.ac.uk/chembl/)
+states its current license.
 
 ## Dataset and interpretation
 

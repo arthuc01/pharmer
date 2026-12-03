@@ -15,8 +15,8 @@ Port original Pharmer to native Windows while retaining Linux support, scientifi
 | Python API | Initial implementation | `pharmer/__init__.py` uses only Python standard library; generation, database creation, query construction/loading, search parsing, errors, timeouts, CSV export, and SDF export are covered by integration tests. |
 | CI / portable package | Local package validated; Actions pending | Added pinned Open Babel 2.4.1 Windows dependency build, DLL closure packager, and extracted-ZIP test. The current ZIP passes from an outside working directory with isolated PATH and Unicode input path. GitHub Actions has not run; no stable release. |
 | Scientific validation | Small feature panel and conformer pair | Seven fixed molecules exercise aromatic, donor, acceptor, positive-ion, negative-ion, and hydrophobic perception. Linux and Windows exact hit-ID sets and RMSDs agree; known negative and rigid-transform queries behave consistently. Three full self-queries miss on both, while first-three-point diagnostic queries hit. A two-conformer record is indexed and searched on both. A narrow feature-radius bracket and structural corruption checks pass; exact inclusive boundary behavior, content-corruption, and broader ranking coverage remain. |
-| Benchmarks | Harness added; no real benchmark yet | `scripts/benchmark.py` records per-thread build/search timings, counts, database size, peak working set, repeated-query hits, and optional exports. It requires a caller-provided licensed 3D dataset; the seven-molecule panel is only a smoke fixture. |
-| Documentation | Draft complete | README, audit, build, Windows quickstart, Python API, pharmacophore format, validation, benchmarks, changelog, citation metadata, and third-party notices are present. Content still needs review against the expanded scientific validation matrix. |
+| Benchmarks | Harness added; real-data preparation blocked by API errors | `scripts/benchmark.py` records per-thread build/search timings, counts, database size, peak working set, repeated-query hits, and optional exports. `scripts/prepare_chembl_benchmark.py` is a pinned ChEMBL 37 preparation helper, but API molecule-page requests returned HTTP 500 and timed out; no real-data measurements are available. |
+| Documentation | Draft complete; validation synchronized | README, audit, build, Windows quickstart, Python API, pharmacophore format, validation, benchmarks, changelog, citation metadata, and third-party notices are present. |
 
 ## Development rules
 
@@ -28,8 +28,8 @@ Port original Pharmer to native Windows while retaining Linux support, scientifi
 
 ## Current limitations
 
-- Only a one-molecule phenol positive fixture has cross-platform scientific evidence.
+- Scientific evidence covers a seven-molecule generated panel and two-conformer fixture, not a broad public library.
 - The self-contained Windows ZIP passes locally with PATH restricted to the bundle plus the system directory, but Windows Actions has not run on a clean GitHub runner.
 - Windows Actions has a pinned Open Babel 2.4.1 source recipe with compatibility patches; the workflow has not yet run on GitHub Actions.
 - Database page formats vary between tested Linux and Windows builds. Generate and search a database on the same platform and software build.
-- No representative-library performance measurements exist yet.
+- Representative-library performance measurements have not yet been recorded.

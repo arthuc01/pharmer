@@ -93,16 +93,26 @@ The source computes point weights as `1/radius^2`; default weighted RMSD is cons
 
 ## Existing tests and examples
 
-The repository now contains a redistributable phenol SDF fixture, generated query baseline, and CLI/Python integration tests. This only covers one positive molecule and is not the validation matrix needed for a stable release.
+The repository now contains a redistributable phenol fixture, a seven-molecule
+feature panel, a two-conformer SDF, generated query baselines, and CLI/Python
+integration tests. Cross-platform searches cover positive and negative cases,
+rigid transforms, tolerance neighborhoods, RMSD ranking and thread consistency.
+Three full-feature self-queries still miss on both builds for an unresolved
+reason; this is documented in `validation.md`. The small fixtures are not a
+complete validation matrix for a stable release.
 
 ## Initial build and validation status
 
-The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass the current one-molecule phenol CLI and Python integration cases. A local Windows ZIP with DLL closure and runtime data passed a smoke test from an extracted directory with restricted `PATH`. GitHub runner validation, broader scientific validation, and performance measurement remain outstanding.
+The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass
+the current CLI and Python integration cases. A local Windows ZIP with DLL
+closure and runtime data passed a smoke test from an extracted directory with
+restricted `PATH`. GitHub runner validation and representative performance
+measurement remain outstanding; scientific coverage and unresolved cases are
+summarized in `validation.md`.
 
 ## Recommended porting order
 
-1. Expand the pinned Linux and native Windows regression fixtures across perception, conformers, query semantics, and error cases.
+1. Resolve or bound the three observed full-feature self-query misses and extend directional, duplicate-feature and exact-boundary checks.
 2. Run the pinned Windows dependency recipe in CI and validate its dependency-closed ZIP on a clean runner, including extraction paths and Unicode input files.
-3. Add database version/corruption checks and document platform-specific database generation requirements.
-4. Finish package/user documentation and third-party redistribution notices.
-5. Add licensed real-library benchmarks and publish measurements only after correctness coverage is adequate.
+3. Add explicit database-version and content-corruption checks; retain platform-specific database generation requirements.
+4. Complete licensed real-library benchmark runs and report measured results only after correctness coverage is adequate.

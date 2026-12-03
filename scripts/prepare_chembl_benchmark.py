@@ -1,0 +1,241 @@
+"""Prepare a reproducible, diverse ChEMBL 37 3D benchmark SDF.
+
+This is a development helper. It requires RDKit, but RDKit is not a Pharmer
+runtime or package dependency. The downloaded and generated data belong outside
+Git; the adjacent manifest records the exact subset and preparation settings.
+"""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+API = "https://www.ebi.ac.uk/chembl/api/data"
+LICENSE = "CC BY-SA 3.0"
+USER_AGENT = "PharmerPortable-benchmark-preparation/1.0"
+
+
+def get_json(url: str) -> dict:
+    last_error = None
+    for attempt in range(4):
+        try:
+            request = Request(url, headers={
+                "Accept": "application/json", "User-Agent": USER_AGENT})
+            with urlopen(request, timeout=25) as response:
+                return json.load(response)
+        except (HTTPError, URLError, TimeoutError) as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+    raise RuntimeError(f"ChEMBL API request failed after retries: {url}: {last_error}")
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True,
+                        help="New directory for SDF and manifest; existing paths are refused")
+    parser.add_argument("--count", type=int, default=1000,
+                        help="Number of unique molecules to prepare (default: 1000)")
+    parser.add_argument("--candidate-pages", type=int, default=30,
+                        help="Number of evenly spaced API pages sampled (default: 30)")
+    parser.add_argument("--page-size", type=int, default=1000,
+                        help="API page size, at most 1000 (default: 1000)")
+    parser.add_argument("--seed", type=int, default=1729,
+                        help="Diversity-picking and ETKDG seed (default: 1729)")
+    parser.add_argument("--expected-release", default="ChEMBL_37",
+                        help="Fail if the live API release differs (default: ChEMBL_37)")
+    args = parser.parse_args()
+    output = args.output.resolve()
+    if output.exists():
+        raise SystemExit(f"Refusing to overwrite existing output directory: {output}")
+    if args.count < 1 or args.candidate_pages < 1 or not 1 <= args.page_size <= 1000:
+        raise SystemExit("count and candidate-pages must be positive; page-size must be 1..1000")
+
+    try:
+        from rdkit import Chem, rdBase
+        from rdkit.Chem import AllChem, rdFingerprintGenerator
+        from rdkit.SimDivFilters.rdSimDivPickers import MaxMinPicker
+    except ImportError as error:
+        raise SystemExit("This development helper requires an existing RDKit installation") from error
+
+    status = get_json(f"{API}/status.json")
+    release = status.get("chembl_db_version")
+    if release != args.expected_release:
+        raise SystemExit(
+            f"Expected {args.expected_release}, but the live ChEMBL API reports {release!r}; "
+            "choose a version-specific ChEMBL 37 source before changing the pin")
+
+    query = {
+        "format": "json",
+        "limit": args.page_size,
+        "molecule_structures__canonical_smiles__isnull": "false",
+        "molecule_properties__full_mwt__range": "150,700",
+        "order_by": "molecule_chembl_id",
+        "only": "molecule_chembl_id,molecule_structures__canonical_smiles",
+    }
+    cache_dir = output.with_name(output.name + ".cache")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    query_hash = hashlib.sha256(
+        json.dumps({"release": release, "query": query}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    cache_meta_path = cache_dir / "metadata.json"
+    cached_metadata = None
+    if cache_meta_path.is_file():
+        cached_metadata = json.loads(cache_meta_path.read_text(encoding="utf-8"))
+        if cached_metadata.get("query_sha256") != query_hash:
+            raise SystemExit(f"Refusing to reuse ChEMBL page cache for a different query: {cache_dir}")
+    first_page_path = cache_dir / "page_0.json"
+    if first_page_path.is_file():
+        first_page = json.loads(first_page_path.read_text(encoding="utf-8"))
+    else:
+        first_url = f"{API}/molecule.json?{urlencode(query)}"
+        first_page = get_json(first_url)
+        first_page_path.write_text(json.dumps(first_page), encoding="utf-8")
+    total_count = int(first_page["page_meta"]["total_count"])
+    max_offset = max(0, total_count - args.page_size)
+    offsets = sorted({
+        round(i * max_offset / max(1, args.candidate_pages - 1))
+        for i in range(args.candidate_pages)
+    })
+    expected_metadata = {
+        "query_sha256": query_hash,
+        "release": release,
+        "total_count": total_count,
+        "offsets": offsets,
+        "candidate_pages": args.candidate_pages,
+        "page_size": args.page_size,
+    }
+    if cached_metadata and cached_metadata != expected_metadata:
+        raise SystemExit(f"ChEMBL page cache metadata do not match this run: {cache_dir}")
+    if not cached_metadata:
+        cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
+    pages = {}
+    for offset in offsets:
+        page_path = cache_dir / f"page_{offset}.json"
+        if page_path.is_file():
+            pages[offset] = json.loads(page_path.read_text(encoding="utf-8"))
+            continue
+        page_query = dict(query, offset=offset)
+        pages[offset] = get_json(f"{API}/molecule.json?{urlencode(page_query)}")
+        page_path.write_text(json.dumps(pages[offset]), encoding="utf-8")
+        print(f"Fetched {len(pages)}/{len(offsets)} ChEMBL pages (offset {offset})",
+              flush=True)
+
+    molecules_by_id = {}
+    for page in pages.values():
+        for record in page.get("molecules", []):
+            structure = record.get("molecule_structures") or {}
+            chembl_id = record.get("molecule_chembl_id")
+            smiles = structure.get("canonical_smiles")
+            if chembl_id and smiles:
+                molecules_by_id[chembl_id] = smiles
+
+    records = []
+    for chembl_id, smiles in sorted(molecules_by_id.items()):
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is not None and mol.GetNumHeavyAtoms() >= 8:
+            records.append((chembl_id, smiles, mol))
+    if len(records) < args.count:
+        raise SystemExit(
+            f"Only {len(records)} usable candidate structures; need {args.count}. "
+            "Increase --candidate-pages and rerun to a new output directory.")
+
+    generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    fingerprints = [generator.GetFingerprint(record[2]) for record in records]
+    picks = MaxMinPicker().LazyBitVectorPick(
+        fingerprints, len(fingerprints), args.count, seed=args.seed)
+    selected = [records[int(index)] for index in picks]
+
+    output.mkdir(parents=True)
+    sdf_path = output / f"{release.lower()}_diverse_{args.count}.sdf"
+    writer = Chem.SDWriter(str(sdf_path))
+    embedding_failures = []
+    selected_ids = []
+    for index, (chembl_id, smiles, mol) in enumerate(selected):
+        molecule = Chem.AddHs(mol)
+        params = AllChem.ETKDGv3()
+        params.randomSeed = args.seed + index
+        params.numThreads = 1
+        status_code = AllChem.EmbedMolecule(molecule, params)
+        if status_code != 0:
+            embedding_failures.append(chembl_id)
+            continue
+        if AllChem.MMFFHasAllMoleculeParams(molecule):
+            AllChem.MMFFOptimizeMolecule(molecule, maxIters=200)
+        molecule.SetProp("_Name", chembl_id)
+        molecule.SetProp("CHEMBL_ID", chembl_id)
+        molecule.SetProp("CANONICAL_SMILES", smiles)
+        molecule.SetProp("SOURCE_RELEASE", release)
+        writer.write(molecule)
+        selected_ids.append(chembl_id)
+    writer.close()
+    if not selected_ids:
+        sdf_path.unlink(missing_ok=True)
+        output.rmdir()
+        raise SystemExit("No selected molecules could be embedded")
+
+    manifest = {
+        "source": "ChEMBL web services molecule endpoint",
+        "source_url": f"{API}/molecule.json",
+        "status_url": f"{API}/status.json",
+        "release": release,
+        "release_date": status.get("chembl_release_date"),
+        "license": LICENSE,
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+        "retrieved_utc": datetime.now(timezone.utc).isoformat(),
+        "catalog_count_matching_api_filter": total_count,
+        "sampling": {
+            "candidate_pages": len(offsets), "page_size": args.page_size,
+            "offsets": offsets, "order_by": "molecule_chembl_id",
+            "api_filters": {
+                "canonical_smiles_isnull": False,
+                "full_molecular_weight_range": [150, 700],
+                "minimum_heavy_atoms": 8,
+            },
+            "selection": "RDKit MaxMinPicker LazyBitVectorPick with Morgan radius 2, 2048 bits",
+            "selection_seed": args.seed,
+        },
+        "3d_preparation": {
+            "rdkit_version": rdBase.rdkitVersion,
+            "method": "ETKDGv3, one conformer per molecule, followed by MMFF optimization when parameters are available",
+            "seed_rule": "base seed plus zero-based selected molecule index",
+            "embedding_failures": embedding_failures,
+            "generated_molecule_count": len(selected_ids),
+        },
+        "selected_molecule_ids": selected_ids,
+        "sdf": {"filename": sdf_path.name, "sha256": sha256(sdf_path),
+                "size_bytes": sdf_path.stat().st_size},
+        "notice": "ChEMBL attribution and CC BY-SA 3.0 terms apply to this derived structure set.",
+    }
+    (output / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    for cached_page in cache_dir.glob("page_*.json"):
+        cached_page.unlink()
+    cache_meta_path.unlink(missing_ok=True)
+    cache_dir.rmdir()
+    print(json.dumps({
+        "release": release,
+        "candidates": len(records),
+        "generated": len(selected_ids),
+        "embedding_failures": embedding_failures,
+        "sdf": str(sdf_path),
+        "sha256": manifest["sdf"]["sha256"],
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
