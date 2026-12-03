@@ -6,8 +6,10 @@ Git; the adjacent manifest records the exact subset and preparation settings.
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+from io import StringIO
 import json
 from pathlib import Path
 import time
@@ -19,6 +21,40 @@ from urllib.request import Request, urlopen
 API = "https://www.ebi.ac.uk/chembl/api/data"
 LICENSE = "CC BY-SA 3.0"
 USER_AGENT = "PharmerPortable-benchmark-preparation/1.0"
+
+
+def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, str]:
+    """Embed one independently seeded ligand and return its SDF record."""
+    index, chembl_id, smiles, release, seed = task
+    try:
+        from rdkit import Chem
+        from rdkit.Chem import AllChem
+
+        molecule = Chem.MolFromSmiles(smiles)
+        if molecule is None:
+            return index, chembl_id, "", "SMILES parsing failed"
+        molecule = Chem.AddHs(molecule)
+        params = AllChem.ETKDGv3()
+        params.randomSeed = seed + index
+        params.numThreads = 1
+        if AllChem.EmbedMolecule(molecule, params) != 0:
+            return index, chembl_id, "", "ETKDGv3 embedding failed"
+        if AllChem.MMFFHasAllMoleculeParams(molecule):
+            AllChem.MMFFOptimizeMolecule(molecule, maxIters=200)
+        molecule.SetProp("_Name", chembl_id)
+        molecule.SetProp("CHEMBL_ID", chembl_id)
+        molecule.SetProp("CANONICAL_SMILES", smiles)
+        molecule.SetProp("SOURCE_RELEASE", release)
+
+        buffer = StringIO()
+        writer = Chem.SDWriter(buffer)
+        writer.SetKekulize(False)
+        writer.write(molecule)
+        writer.flush()
+        writer.close()
+        return index, chembl_id, buffer.getvalue(), ""
+    except Exception as error:
+        return index, chembl_id, "", f"{type(error).__name__}: {error}"
 
 
 def get_json(url: str) -> dict:
@@ -56,14 +92,18 @@ def main() -> None:
                         help="API page size, at most 1000 (default: 100)")
     parser.add_argument("--seed", type=int, default=1729,
                         help="Diversity-picking and ETKDG seed (default: 1729)")
+    parser.add_argument("--threads", type=int, default=1,
+                        help="Parallel conformer workers (default: 1)")
     parser.add_argument("--expected-release", default="ChEMBL_37",
                         help="Fail if the live API release differs (default: ChEMBL_37)")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists():
         raise SystemExit(f"Refusing to overwrite existing output directory: {output}")
-    if args.count < 1 or args.candidate_pages < 1 or not 1 <= args.page_size <= 1000:
-        raise SystemExit("count and candidate-pages must be positive; page-size must be 1..1000")
+    if (args.count < 1 or args.candidate_pages < 1 or args.threads < 1
+            or not 1 <= args.page_size <= 1000):
+        raise SystemExit(
+            "count, candidate-pages, and threads must be positive; page-size must be 1..1000")
 
     try:
         from rdkit import Chem, rdBase
@@ -152,35 +192,75 @@ def main() -> None:
             f"Only {len(records)} usable candidate structures; need {args.count}. "
             "Increase --candidate-pages and rerun to a new output directory.")
 
-    generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
-    fingerprints = [generator.GetFingerprint(record[2]) for record in records]
-    picks = MaxMinPicker().LazyBitVectorPick(
-        fingerprints, len(fingerprints), args.count, seed=args.seed)
-    selected = [records[int(index)] for index in picks]
+    selection_path = cache_dir / "selected_molecules.json"
+    selection_parameters = {
+        "release": release,
+        "query_sha256": query_hash,
+        "candidate_pages": args.candidate_pages,
+        "page_size": args.page_size,
+        "count": args.count,
+        "seed": args.seed,
+        "fingerprint": {"type": "Morgan", "radius": 2, "bits": 2048},
+    }
+    record_by_id = {record[0]: record for record in records}
+    if selection_path.is_file():
+        selection = json.loads(selection_path.read_text(encoding="utf-8"))
+        if selection.get("parameters") != selection_parameters:
+            raise SystemExit(f"Cached selection parameters do not match: {selection_path}")
+        selected_ids = selection.get("selected_molecule_ids")
+        if (not isinstance(selected_ids, list) or len(selected_ids) != args.count
+                or any(chembl_id not in record_by_id for chembl_id in selected_ids)):
+            raise SystemExit(f"Cached selection is incomplete or inconsistent: {selection_path}")
+        selected = [record_by_id[chembl_id] for chembl_id in selected_ids]
+        print(f"Reused cached MaxMin selection of {len(selected)} molecules", flush=True)
+    else:
+        generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+        fingerprints = [generator.GetFingerprint(record[2]) for record in records]
+        picks = MaxMinPicker().LazyBitVectorPick(
+            fingerprints, len(fingerprints), args.count, seed=args.seed)
+        selected = [records[int(index)] for index in picks]
+        selection = {
+            "parameters": selection_parameters,
+            "selected_molecule_ids": [record[0] for record in selected],
+        }
+        selection_path.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+        print(f"Cached MaxMin selection of {len(selected)} molecules", flush=True)
 
     output.mkdir(parents=True)
     staging_sdf_path = output / ".selected_molecules.sdf"
-    writer = Chem.SDWriter(str(staging_sdf_path))
     embedding_failures = []
+    processing_failures = []
     selected_ids = []
-    for index, (chembl_id, smiles, mol) in enumerate(selected):
-        molecule = Chem.AddHs(mol)
-        params = AllChem.ETKDGv3()
-        params.randomSeed = args.seed + index
-        params.numThreads = 1
-        status_code = AllChem.EmbedMolecule(molecule, params)
-        if status_code != 0:
-            embedding_failures.append(chembl_id)
-            continue
-        if AllChem.MMFFHasAllMoleculeParams(molecule):
-            AllChem.MMFFOptimizeMolecule(molecule, maxIters=200)
-        molecule.SetProp("_Name", chembl_id)
-        molecule.SetProp("CHEMBL_ID", chembl_id)
-        molecule.SetProp("CANONICAL_SMILES", smiles)
-        molecule.SetProp("SOURCE_RELEASE", release)
-        writer.write(molecule)
-        selected_ids.append(chembl_id)
-    writer.close()
+    tasks = ((index, chembl_id, smiles, release, args.seed)
+             for index, (chembl_id, smiles, _) in enumerate(selected))
+    with staging_sdf_path.open("w", encoding="utf-8", newline="") as sdf_stream:
+        if args.threads == 1:
+            results = map(_embed_record, tasks)
+            for completed, result in enumerate(results, 1):
+                index, chembl_id, sdf_record, error = result
+                if error:
+                    if error == "ETKDGv3 embedding failed":
+                        embedding_failures.append(chembl_id)
+                    processing_failures.append({"molecule_id": chembl_id, "error": error})
+                else:
+                    sdf_stream.write(sdf_record)
+                    selected_ids.append(chembl_id)
+                if completed % 1000 == 0:
+                    print(f"Prepared {completed}/{args.count} molecules", flush=True)
+        else:
+            with ProcessPoolExecutor(max_workers=args.threads) as executor:
+                results = executor.map(_embed_record, tasks, chunksize=10)
+                for completed, result in enumerate(results, 1):
+                    index, chembl_id, sdf_record, error = result
+                    if error:
+                        if error == "ETKDGv3 embedding failed":
+                            embedding_failures.append(chembl_id)
+                        processing_failures.append({"molecule_id": chembl_id, "error": error})
+                    else:
+                        sdf_stream.write(sdf_record)
+                        selected_ids.append(chembl_id)
+                    if completed % 1000 == 0:
+                        print(f"Prepared {completed}/{args.count} molecules", flush=True)
     if not selected_ids:
         staging_sdf_path.unlink(missing_ok=True)
         output.rmdir()
@@ -214,7 +294,9 @@ def main() -> None:
             "rdkit_version": rdBase.rdkitVersion,
             "method": "ETKDGv3, one conformer per molecule, followed by MMFF optimization when parameters are available",
             "seed_rule": "base seed plus zero-based selected molecule index",
+            "worker_count": args.threads,
             "embedding_failures": embedding_failures,
+            "processing_failures": processing_failures,
             "generated_molecule_count": len(selected_ids),
         },
         "selected_molecule_ids": selected_ids,
@@ -224,17 +306,15 @@ def main() -> None:
     }
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    for cached_page in cache_dir.glob("page_*.json"):
-        cached_page.unlink()
-    cache_meta_path.unlink(missing_ok=True)
-    cache_dir.rmdir()
     print(json.dumps({
         "release": release,
         "candidates": len(records),
         "generated": len(selected_ids),
         "embedding_failures": embedding_failures,
+        "processing_failures": processing_failures,
         "sdf": str(sdf_path),
         "sha256": manifest["sdf"]["sha256"],
+        "cache": str(cache_dir),
     }, indent=2))
 
 
