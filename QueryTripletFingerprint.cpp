@@ -506,7 +506,7 @@ void QueryTripletFingerprint::set(unsigned i, unsigned j, unsigned k,
 					if(!SkipRangedFingers && !query.inRange(k, i, p, minkp, maxkp, minip, maxip))
 						continue;
 
-					unsigned long val = 0;
+					unsigned long long val = 0;
 					val += l1;
 					val *= (TripletFingerprint::MAXDISTS[0] + 1);
 
@@ -554,7 +554,7 @@ void QueryTripletFingerprint::set(unsigned i, unsigned j, unsigned k,
 								if(!SkipRangedFingers && !query.inRange(k, i, p, sminkp, smaxkp, sminip, smaxip))
 									continue;
 
-								unsigned long val = 0;
+								unsigned long long val = 0;
 								val += sml1;
 								val *= (TripletFingerprint::MAXDISTS[1] + 1);
 

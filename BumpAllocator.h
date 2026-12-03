@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef BUMPALLOCATOR_H_
 #define BUMPALLOCATOR_H_
 
+#include "AtomicOps.h"
 #include <vector>
 #include <boost/foreach.hpp>
 #include <iostream>
@@ -78,7 +79,7 @@ public:
 		//spin lock - this function should be very fast
 		if(ThreadSafe)
 		{ //if we know there are no other threads, don't incur synchronization penalty
-			while(__sync_lock_test_and_set(&lock, 1) != 0)
+			while(PharmerAtomic::testAndSet(&lock, 1) != 0)
 				;
 		}
 		if(offset+size >= ChunkSize)
@@ -94,7 +95,7 @@ public:
 
 		//release lock
 		if(ThreadSafe) {
-			__sync_lock_release(&lock, 0);
+			PharmerAtomic::release(&lock, 0);
 		}
 		return ptr;
 	}

@@ -38,15 +38,23 @@
 #include <boost/filesystem.hpp>
 #include <boost/thread.hpp>
 #include <boost/lexical_cast.hpp>
+#ifdef _WIN32
+#include <boost/nowide/args.hpp>
+#include <boost/nowide/filesystem.hpp>
+#endif
 #include <boost/iostreams/filter/gzip.hpp>
 #include <boost/iostreams/filtering_streambuf.hpp>
 #include <boost/iostreams/filtering_stream.hpp>
 #include "queryparsers.h"
 #include "Timer.h"
 #include "MolFilter.h"
+#ifdef PHARMER_ENABLE_SERVER
 #include "PharmerServer.h"
+#endif
+#ifndef _WIN32
 #include <sys/types.h>
 #include <sys/wait.h>
+#endif
 #include "ReadMCMol.h"
 #include "Excluder.h"
 
@@ -62,7 +70,11 @@ cl::opt<bool> ShowQuery("show-query", cl::desc("print query points"),
 		cl::init(false));
 cl::opt<bool> Print("print", cl::desc("print results"), cl::init(true));
 cl::opt<string> Cmd("cmd",
-		cl::desc("command [pharma, dbcreate, dbsearch, server]"),
+		cl::desc("command [pharma, dbcreate, dbsearch"
+#ifdef PHARMER_ENABLE_SERVER
+				", server"
+#endif
+				"]"),
 		cl::Positional);
 cl::list<string> Database("dbdir", cl::desc("database directory(s)"));
 cl::list<string> inputFiles("in", cl::desc("input file(s)"));
@@ -92,9 +104,11 @@ cl::opt<unsigned> MaxOrient("max-orient",
 		cl::value_desc("n"), cl::init(UINT_MAX));
 cl::opt<unsigned> MaxHits("max-hits", cl::desc("return at most n results"),
 		cl::value_desc("n"), cl::init(UINT_MAX));
+#ifdef PHARMER_ENABLE_SERVER
 cl::opt<unsigned> Port("port", cl::desc("port for server to listen on"));
 cl::opt<string> LogDir("logdir", cl::desc("log directory for server"),
 		cl::init("."));
+#endif
 cl::opt<bool> ExtraInfo("extra-info",
 		cl::desc("Output additional molecular properties.  Slower."),
 		cl::init(false));
@@ -103,8 +117,10 @@ cl::opt<bool> SortRMSD("sort-rmsd", cl::desc("Sort results by RMSD."),
 cl::opt<bool> FilePartition("file-partition",
 		cl::desc("Partion database slices based on files"), cl::init(false));
 
+#ifdef PHARMER_ENABLE_SERVER
 cl::opt<string> MinServer("min-server",cl::desc("minimization server address"));
 cl::opt<unsigned> MinPort("min-port",cl::desc("port for minimization server"));
+#endif
 
 cl::opt<string> Receptor("receptor",
 		cl::desc("Receptor file for interaction pharmacophroes"));
@@ -159,14 +175,14 @@ static void handle_pharma_cmd(const Pharmas& pharmas)
 	for (unsigned i = 0, n = inputFiles.size(); i < n; i++)
 	{
 		string fname = inputFiles[i];
-		ifstream in(fname.c_str());
+		PharmerIO::ifstream in(fname.c_str());
 		if (!in)
 		{
 			cerr << "Error reading file " << fname << "\n";
 			exit(-1);
 		}
 
-		ofstream out;
+		PharmerIO::ofstream out;
 		pharmaOutputFn outfn = pharmaNoOutput;
 		//output can be plain text, json, or an sdf file (collection of atoms)
 		if (outputFiles.size() > 0)
@@ -177,7 +193,7 @@ static void handle_pharma_cmd(const Pharmas& pharmas)
 				cerr << "Error opening output file " << outputFiles[i] << "\n";
 				exit(-1);
 			}
-			string ext = filesystem::extension(outputFiles[i]);
+			string ext = filesystem::path(outputFiles[i]).extension().string();
 			if (ext == ".txt" || ext == "")
 				outfn = pharmaTxtOutput;
 			else if (ext == ".json")
@@ -192,28 +208,28 @@ static void handle_pharma_cmd(const Pharmas& pharmas)
 		}
 
 		//special case - convert  query to points
-		if (filesystem::extension(fname) == ".json"
-				|| filesystem::extension(fname) == ".ph4"
-				|| filesystem::extension(fname) == ".query"
-				|| filesystem::extension(fname) == ".txt"
-				|| filesystem::extension(fname) == ".pml")
+		if (filesystem::path(fname).extension().string() == ".json"
+				|| filesystem::path(fname).extension().string() == ".ph4"
+				|| filesystem::path(fname).extension().string() == ".query"
+				|| filesystem::path(fname).extension().string() == ".txt"
+				|| filesystem::path(fname).extension().string() == ".pml")
 		{
-			ifstream in(fname.c_str());
+			PharmerIO::ifstream in(fname.c_str());
 			vector<PharmaPoint> points;
 			Excluder excluder;
 
-			if (filesystem::extension(fname) == ".json"
-					|| filesystem::extension(fname) == ".query")
+			if (filesystem::path(fname).extension().string() == ".json"
+					|| filesystem::path(fname).extension().string() == ".query")
 			{
 				JSonQueryParser parser;
 				parser.parse(pharmas, in, points, excluder);
 			}
-			else if (filesystem::extension(fname) == ".ph4")
+			else if (filesystem::path(fname).extension().string() == ".ph4")
 			{
 				PH4Parser parser;
 				parser.parse(pharmas, in, points, excluder);
 			}
-			else if (filesystem::extension(fname) == ".pml")
+			else if (filesystem::path(fname).extension().string() == ".pml")
 			{
 				PMLParser parser;
 				parser.parse(pharmas, in, points, excluder);
@@ -246,7 +262,7 @@ static void handle_pharma_cmd(const Pharmas& pharmas)
 				if (format)
 				{
 					rconv.SetInFormat(rformat);
-					ifstream rin(Receptor.c_str());
+					PharmerIO::ifstream rin(Receptor.c_str());
 					rconv.Read(&receptor, &rin);
 				}
 			}
@@ -286,7 +302,7 @@ static void handle_pharma_cmd(const Pharmas& pharmas)
 struct FilterDBCreate
 {
 	WeightRangeFilter filter;
-	shared_ptr<PharmerDatabaseCreator> db;
+	boost::shared_ptr<PharmerDatabaseCreator> db;
 
 	FilterDBCreate()
 	{
@@ -309,7 +325,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 	//create directories
 	for (unsigned i = 0, n = Database.size(); i < n; i++)
 	{
-		if (!filesystem::create_directory(Database[i]))
+		if (!filesystem::create_directory(filesystem::path(Database[i])))
 		{
 			cerr << "Unable to create database directory " << Database[i]
 					<< "\n";
@@ -323,7 +339,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 	for (unsigned i = 0, n = inputFiles.size(); i < n; i++)
 	{
 
-		if (!filesystem::exists(inputFiles[i].c_str()))
+		if (!filesystem::exists(filesystem::path(inputFiles[i])))
 		{
 			cerr << "Invalid input file: " << inputFiles[i] << "\n";
 			exit(-1);
@@ -335,7 +351,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 			exit(-1);
 		}
 
-		numBytes += filesystem::file_size(inputFiles[i]);
+		numBytes += filesystem::file_size(filesystem::path(inputFiles[i]));
 	}
 
 	double weightThresholds[] =
@@ -352,7 +368,9 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 	//for each database
 	for (unsigned d = 0, nd = Database.size(); d < nd; d++)
 	{
+#ifndef _WIN32
 		if (nd == 1 || fork() == 0)
+#endif
 		{
 			//split by weight
 			vector<FilterDBCreate> dbs;
@@ -362,7 +380,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 				double max = weightThresholds[w];
 				WeightRangeFilter filter(min, max);
 				string dname = Database[d] + "/w" + lexical_cast<string>(min);
-				if (!filesystem::create_directory(dname))
+				if (!filesystem::create_directory(filesystem::path(dname)))
 				{
 					cerr << "Unable to create database directory " << dname
 							<< "\n";
@@ -371,12 +389,12 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 
 				dbs.push_back(
 						FilterDBCreate(min, max,
-								new PharmerDatabaseCreator(pharmas, dname,
+						new PharmerDatabaseCreator(pharmas, filesystem::path(dname),
 										NThreads)));
 			}
 
 			//now read files
-			unsigned long readBytes = 0;
+			unsigned long long readBytes = 0;
 			for (unsigned i = 0, n = inputFiles.size(); i < n; i++)
 			{
 				if (FilePartition)
@@ -384,7 +402,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 					if (i % nd != d)
 						continue;
 				}
-				ifstream in(inputFiles[i].c_str());
+				PharmerIO::ifstream in(inputFiles[i].c_str());
 				OBFormat *format = conv.FormatFromExt(inputFiles[i].c_str());
 				if (!Quiet)
 					cout << "Adding " << inputFiles[i] << "\n";
@@ -412,17 +430,20 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 				{
 					f.db->writeStats();
 				}
-				readBytes += filesystem::file_size(inputFiles[i]);
+				readBytes += filesystem::file_size(filesystem::path(inputFiles[i]));
 			}
 
 			BOOST_FOREACH(FilterDBCreate& f, dbs)
 			{
 				f.db->createSpatialIndex();
 			}
+#ifndef _WIN32
 			exit(0);
+#endif
 		}
 	}
 
+#ifndef _WIN32
 	int status;
 	while (wait(&status) > 0)
 	{
@@ -430,6 +451,7 @@ static void handle_dbcreate_cmd(const Pharmas& pharmas)
 			abort();
 		continue;
 	}
+#endif
 
 }
 
@@ -458,7 +480,7 @@ struct LoadDatabase
 			{
 				filesystem::path subdir = itr->path();
 				int w;
-				sscanf(subdir.filename().c_str(), "w%d", &w);
+				sscanf(subdir.filename().string().c_str(), "w%d", &w);
 				weights.push_back(w);
 			}
 		}
@@ -470,7 +492,7 @@ struct LoadDatabase
 			unsigned w = weights[j];
 			filesystem::path subdir = dbpath
 					/ (string("w" + lexical_cast<string>(w)));
-			shared_ptr<PharmerDatabaseSearcher> db(
+			boost::shared_ptr<PharmerDatabaseSearcher> db(
 					new PharmerDatabaseSearcher(subdir));
 			if (j > 0)
 				databases[i].back().max = w;
@@ -498,7 +520,7 @@ static void loadDatabases(vector<vector<MolWeightDatabase> >& databases,
 	thread_group loading_threads;
 	for (unsigned i = 0, n = Database.size(); i < n; i++)
 	{
-		filesystem::path dbpath(Database[i]);
+		filesystem::path dbpath = filesystem::path(Database[i]);
 		if (!filesystem::is_directory(dbpath))
 		{
 			cerr << "Invalid database directory path: " << Database[i] << "\n";
@@ -506,7 +528,7 @@ static void loadDatabases(vector<vector<MolWeightDatabase> >& databases,
 		}
 
 		loading_threads.add_thread(
-				new thread(ref(loaders[i]), ref(databases), i, dbpath));
+				new boost::thread(boost::ref(loaders[i]), boost::ref(databases), i, dbpath));
 	}
 	loading_threads.join_all();
 
@@ -578,14 +600,14 @@ static void handle_dbsearch_cmd()
 	for (unsigned i = 0, n = inputFiles.size(); i < n; i++)
 	{
 
-		if (!PharmerQuery::validFormat(filesystem::extension(inputFiles[i])))
+		if (!PharmerQuery::validFormat(filesystem::path(inputFiles[i]).extension().string()))
 		{
 			cerr << "Invalid extension for query file: " << inputFiles[i]
 					<< "\n";
 			exit(-1);
 		}
 		cout << "Query " << inputFiles[i] << "\n";
-		ifstream qfile(inputFiles[i].c_str());
+		PharmerIO::ifstream qfile(inputFiles[i].c_str());
 		if (!qfile)
 		{
 			cerr << "Could not open query file: " << inputFiles[i] << "\n";
@@ -593,7 +615,7 @@ static void handle_dbsearch_cmd()
 		}
 
 		PharmerQuery query(databases, qfile,
-				filesystem::extension(inputFiles[i]), params,
+				filesystem::path(inputFiles[i]).extension().string(), params,
 				NThreads * databases.size());
 
 		string err;
@@ -616,8 +638,8 @@ static void handle_dbsearch_cmd()
 		if (outputFiles.size() > 0)
 		{
 			string outname = outputFiles[i];
-			string oext = filesystem::extension(outname);
-			ofstream out;
+			string oext = filesystem::path(outname).extension().string();
+			PharmerIO::ofstream out;
 
 			if (oext != ".sdf" && oext != ".txt" && oext != "" && oext != ".gz")
 			{
@@ -656,13 +678,17 @@ static void handle_dbsearch_cmd()
 
 int main(int argc, char *argv[])
 {
+#ifdef _WIN32
+	boost::nowide::args utf8Args(argc, argv);
+	boost::nowide::nowide_filesystem();
+#endif
 	cl::ParseCommandLineOptions(argc, argv);
 	obErrorLog.StopLogging(); //just slows us down, possibly buggy?
 	//if a pharma specification file was given, load that into the global Pharmas
 	Pharmas pharmas(defaultPharmaVec);
 	if (pharmaSpec.size() > 0)
 	{
-		ifstream pharmin(pharmaSpec.c_str());
+		PharmerIO::ifstream pharmin(pharmaSpec.c_str());
 		if (!pharmas.read(pharmin))
 		{
 			cerr << "Invalid pharmacophore specification file.\n";
@@ -688,6 +714,7 @@ int main(int argc, char *argv[])
 	}
 	else if (Cmd == "server")
 	{
+#ifdef PHARMER_ENABLE_SERVER
 		vector<vector<MolWeightDatabase> > databases;
 		unsigned totalC = 0;
 		unsigned totalM = 0;
@@ -707,6 +734,10 @@ int main(int argc, char *argv[])
 				close(reservedFD[i]);
 		}
 		pharmer_server(Port, databases, LogDir, totalC, totalM, MinServer, MinPort);
+#else
+		cerr << "The server command was disabled at build time.\n";
+		return 1;
+#endif
 	}
 	else
 	{

@@ -29,6 +29,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef SPSCQUEUE_H_
 #define SPSCQUEUE_H_
 
+#include "AtomicOps.h"
+
 using namespace std;
 template < typename T, unsigned N>
 class SPSCQueue
@@ -70,7 +72,7 @@ public:
 
         if (buffer[pwrite] == NULL) {
         	//memory barrier necessary here if stores become visible out of order
-        	__sync_synchronize();
+		PharmerAtomic::fence();
             buffer[pwrite] = val;
             pwrite = (pwrite+1)%N;
 
@@ -133,7 +135,7 @@ public:
 			if (buffer[pwrite].isEmpty)
 			{
 				//memory barrier necessary here if stores become visible out of order
-				__sync_synchronize();
+				PharmerAtomic::fence();
 				buffer[pwrite].val = val;
 				buffer[pwrite].isEmpty = false;
 				if (pwrite >= N - 1)

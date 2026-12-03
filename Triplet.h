@@ -393,10 +393,10 @@ protected:
 	//optional constraints, if zero ignore
 	unsigned minSize[3];
 	unsigned maxSize[3];
-	unsigned long vectorMask[3];
+	unsigned long long vectorMask[3];
 	bool hasExtra;
 	//set parameters for any extra constraints
-	void setExtra(const PharmaPoint* p, unsigned& min, unsigned& max, unsigned long& mask)
+	void setExtra(const PharmaPoint* p, unsigned& min, unsigned& max, unsigned long long& mask)
 	{
 		if(p->maxSize < UINT_MAX || p->minSize > 0) //has a range
 		{
@@ -440,7 +440,7 @@ protected:
 	}
 
 	//return true if extra isn't appropriate for this query
-	bool extraFails(unsigned min, unsigned max, unsigned long mask, unsigned extra) const
+	bool extraFails(unsigned min, unsigned max, unsigned long long mask, unsigned extra) const
 	{
 		if(max > 0)
 		{

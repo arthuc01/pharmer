@@ -33,10 +33,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <boost/unordered_map.hpp>
 #include "boost/tuple/tuple.hpp"
 #include <float.h>
+#include <cmath>
 #include <json/json.h>
 #include <openbabel/mol.h>
 #include <openbabel/math/vector3.h>
 #include <openbabel/obconversion.h>
+#include <openbabel/parsmart.h>
 #include "CommandLine2/CommandLine.h"
 
 using namespace std;

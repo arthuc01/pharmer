@@ -43,7 +43,7 @@ cl::opt<unsigned> BloomBitsSmall("bloom-small", cl::desc("Number of bits for fin
 
 ThresholdComputer thresholdComputer(6, 32, .5);
 
-static uint64_t bloomhash(unsigned long val)
+static uint64_t bloomhash(unsigned long long val)
 {
 	//hash int using murmerhash2
 	const uint64_t m = 0xc6a4a7935bd1e995;
@@ -66,7 +66,7 @@ static uint64_t bloomhash(unsigned long val)
 }
 //take an integer and set an 8-hash 256-bit bloom filter
 //does not clear existing bits of f1 and f2
-void TripletFingerprint::bloom(unsigned long val, uint128_t& f1, uint128_t& f2, unsigned bits)
+void TripletFingerprint::bloom(unsigned long long val, uint128_t& f1, uint128_t& f2, unsigned bits)
 {
 	uint64_t h = bloomhash(val);
 	uint64_t horig = h;
@@ -127,7 +127,7 @@ void TripletFingerprint::set(unsigned i, unsigned j, unsigned k, const vector<Ph
 		for (unsigned d = 0; d < NUMDISTSPACES; d++)
 		{
 			//compute a val that is a combination of distances, type
-			unsigned long val = 0;
+			unsigned long long val = 0;
 
 			double dist = trunc(PharmaPoint::pharmaDist(points[i], points[p])
 					/ DISTSPACES[d]);

@@ -184,9 +184,9 @@ void MolDataCreator::createBuffer()
 //write out the data with proper offsets to files (assumed positioned properly and single threaded)
 unsigned MolDataCreator::write(FILE *molData, vector<PointDataFile >& pointDataFiles)
 {
-	unsigned long location = ftell(molData);
+	unsigned long long location = pharmerFtell(molData);
 
-	location = ftell(molData);
+	location = pharmerFtell(molData);
 
 	unsigned mid = location >> (TPD_MOLDATA_BITS - TPD_MOLID_BITS);
 
@@ -212,13 +212,13 @@ unsigned MolDataCreator::write(FILE *molData, vector<PointDataFile >& pointDataF
 	//align the start of every mol so the upper MOLID_BITS correspond to an mol id
 	//(assuming the conformers fit within MOLDATA-MOLID bits)
 	//we assume (hope) the filesystem has support for holes
-	location = ftell(molData);
+	location = pharmerFtell(molData);
 	location >>= (TPD_MOLDATA_BITS - TPD_MOLID_BITS);
 	location++;
 	location <<= (TPD_MOLDATA_BITS - TPD_MOLID_BITS);
-	fseek(molData, location, SEEK_SET);
+	pharmerFseek(molData, location, SEEK_SET);
 
-	if (ftell(molData) >= (1L << TPD_MOLDATA_BITS))
+	if (pharmerFtell(molData) >= (1ULL << TPD_MOLDATA_BITS))
 	{
 		cerr
 				<< "Input database is too large (moldata more than 1TB). Split and retry.\n";
@@ -255,20 +255,20 @@ bool MolData::read(FILE *molData, PMolReader& areader)
 }
 
 //read in mol data at position location from file molData
-bool MolData::read(FILE *molData, unsigned long location, PMolReader& areader)
+bool MolData::read(FILE *molData, unsigned long long location, PMolReader& areader)
 {
-	fseek(molData, location, SEEK_SET);
+	pharmerFseek(molData, location, SEEK_SET);
 	return read(molData, areader);
 }
 
 //read in mol data at position location in array molData
-bool MolData::read(unsigned char *molData, unsigned long location,
+bool MolData::read(unsigned char *molData, unsigned long long location,
 		PMolReader& areader)
 {
 	clear();
 	MolDataHeader header;
 	//get fixed sized header
-	unsigned long loc = location;
+	unsigned long long loc = location;
 	memcpy(&header, &molData[loc], sizeof(header));
 	loc += sizeof(header);
 
@@ -284,12 +284,12 @@ bool MolData::read(unsigned char *molData, unsigned long location,
 }
 
 //read just metadata, don't parse full mol
-void MolData::readDataOnly(unsigned char *molData, unsigned long location)
+void MolData::readDataOnly(unsigned char *molData, unsigned long long location)
 {
 	clear();
 	MolDataHeader header;
 	//get fixed sized header
-	unsigned long loc = location;
+	unsigned long long loc = location;
 	memcpy(&header, &molData[loc], sizeof(header));
 	loc += sizeof(header);
 
@@ -307,46 +307,46 @@ void PharmerDatabaseCreator::initializeDatabases()
 	filesystem::path ipath = dbpath;
 	ipath /= "info";
 	assert(!filesystem::exists(ipath));
-	info = fopen(ipath.string().c_str(), "w+"); //create
+	info = pharmerFopen(ipath, "wb+"); //create
 	assert(info);
 
 	//human readable pharmacophore classes
 	filesystem::path lpath = dbpath;
 	lpath /= "lookup";
-	lookup = fopen(lpath.string().c_str(), "w"); //create
+	lookup = pharmerFopen(lpath, "wb"); //create
 	assert(lookup);
 
 	//mid index (to better support lots of conformers)
 	filesystem::path mpath = dbpath;
 	mpath /= "mids";
-	midList = fopen(mpath.string().c_str(), "w"); //create
+	midList = pharmerFopen(mpath, "wb"); //create
 	assert(midList);
 
 	//moldata
 	filesystem::path mdpath = dbpath;
 	mdpath /= "molData";
-	molData = fopen(mdpath.string().c_str(), "w+");
+	molData = pharmerFopen(mdpath, "wb+");
 	assert(molData);
 
 	//smina data
 #ifdef OUTPUTSMINA
 	filesystem::path smipath = dbpath / "sminaIndex";
-	sminaIndex = fopen(smipath.string().c_str(), "w+");
+	sminaIndex = pharmerFopen(smipath, "wb+");
 	assert(sminaIndex);
 	filesystem::path smdpath = dbpath / "sminaData";
-	sminaData = fopen(smdpath.string().c_str(), "w+");
+	sminaData = pharmerFopen(smdpath, "wb+");
 	assert(sminaData);
 #endif
 
 	//bincnts
 	filesystem::path binpath = dbpath;
 	binpath /= "binCnts";
-	binData = fopen(binpath.string().c_str(), "w+");
+	binData = pharmerFopen(binpath, "wb+");
 	assert(binData);
 
 	//output pharmas
 	filesystem::path phpath = dbpath / "pharmas";
-	ofstream pharmout(phpath.string().c_str());
+	PharmerIO::ofstream pharmout(phpath.string().c_str());
 	pharmas.write(pharmout);
 
 	//pointData
@@ -355,7 +355,7 @@ void PharmerDatabaseCreator::initializeDatabases()
 	{
 		string pname = string("pointData_") + lexical_cast<string> (i);
 		filesystem::path pdpath = dbpath / pname;
-		pointDataFiles[i] = PointDataFile(pdpath.string(), i);
+		pointDataFiles[i] = PointDataFile(pdpath, i);
 	}
 
 	//geoData
@@ -369,7 +369,7 @@ void PharmerDatabaseCreator::writeMIDs()
 {
 	if(midList)
 	{
-		fseek(midList, 0, SEEK_SET);
+		pharmerFseek(midList, 0, SEEK_SET);
 		unsigned cnt = 0;
 		for(unsigned i = 0, n = mids.size(); i < n; i++)
 		{
@@ -388,7 +388,7 @@ void PharmerDatabaseCreator::writeStats()
 {
 	if (info)
 	{
-		fseek(info, 0, SEEK_SET);
+		pharmerFseek(info, 0, SEEK_SET);
 		fwrite(&stats, sizeof(stats), 1, info);
 		fflush(info);
 	}
@@ -455,15 +455,15 @@ void PharmerDatabaseCreator::addMolToDatabase(OBMol& mol, double weight)
 #ifdef OUTPUTSMINA
 	SminaConverter::MCMolConverter mcsmina(mol);
 	const vector<unsigned>& confOffsets = mdc.ConfOffsets();
-	unsigned long mloc = mid;
+	unsigned long long mloc = mid;
 	mloc <<= (TPD_MOLDATA_BITS - TPD_MOLID_BITS);
 	for(unsigned i = 0, n = confOffsets.size(); i < n; i++)
 	{
 		stringstream data;
 		mcsmina.convertConformer(i, data);
 		unsigned sz = data.str().size();
-		unsigned long pos = mloc + confOffsets[i]; //location in molData
-		unsigned long smpos = ftell(sminaData); //location in smina dta
+		unsigned long long pos = mloc + confOffsets[i]; //location in molData
+		unsigned long long smpos = pharmerFtell(sminaData); //location in smina dta
 
 		//output index mapping
 		fwrite(&pos,sizeof(pos),1,sminaIndex);
@@ -487,7 +487,7 @@ void PharmerDatabaseCreator::addMolToDatabase(OBMol& mol, double weight)
  */
 void PharmerDatabaseCreator::addMolsToDatabase(istream& infile,
 		OBFormat *format, unsigned start, unsigned stride,
-		unsigned long readBytes, unsigned long lastByte)
+		unsigned long long readBytes, unsigned long long lastByte)
 {
 	//add all the molecules
 	Timer t;
@@ -509,7 +509,7 @@ void PharmerDatabaseCreator::addMolsToDatabase(istream& infile,
 		cout << "\nAdded in " << t.elapsed() << "s (" << t.elapsedProcess()
 				<< "s)\n";
 		cout << "\t" << stats[NumMols] << "\tmolecules\t";
-		unsigned long location = ftell(molData);
+		unsigned long long location = pharmerFtell(molData);
 		location >>= (TPD_MOLDATA_BITS - TPD_MOLID_BITS);
 		cout << "(" << location << " logical)\n";
 		cout << "\t" << stats[NumConfs] << "\tconformations\n";
@@ -606,7 +606,11 @@ public:
 			return true;
 		if (diff > 0)
 			return false;
+#ifdef _WIN32
+		return std::rand() % 2;
+#else
 		return ::random() % 2;
+#endif
 	}
 };
 
@@ -614,10 +618,10 @@ public:
 static unsigned short findMedianValue(ThreePointData *start, ThreePointData *end,
 		const SplitInfo& info, unsigned short min, unsigned short max)
 {
-	unsigned long total = 0;
+	unsigned long long total = 0;
 	int left = min;
 	int right = left + (max - min);
-	unsigned long counts[right - left + 1];
+	unsigned long long counts[right - left + 1];
 	memset(counts, 0, sizeof(counts));
 
 	for (ThreePointData *itr = start; itr != end; itr++)
@@ -625,8 +629,8 @@ static unsigned short findMedianValue(ThreePointData *start, ThreePointData *end
 		counts[info.splitVal(*itr) - left]++;
 		total++;
 	}
-	unsigned long mid = total / 2;
-	unsigned long cnt = 0;
+	unsigned long long mid = total / 2;
+	unsigned long long cnt = 0;
 	for (int i = left; i <= right; i++)
 	{
 		cnt += counts[i - left];
@@ -644,8 +648,8 @@ void PharmerDatabaseCreator::doSplitInPage(unsigned pharma, FILE *geoFile, GeoKD
 		unsigned depth)
 {
 	//first compute the bounding box and count points
-	unsigned long numPoints = end - start;
-	unsigned long numUnique = 0;
+	unsigned long long numPoints = end - start;
+	unsigned long long numUnique = 0;
 	TripleInt last(0, 0, 0);
 	BoundingBox box;
 	for (ThreePointData *itr = start; itr != end; itr++)
@@ -725,15 +729,15 @@ void PharmerDatabaseCreator::thread_start_doSplitInPage(
 //create a geokdpage that indexes the data between start and end in geoFile
 //writes out page to geoFile and returns its location as an index into an array
 //of geokdpages
-unsigned long PharmerDatabaseCreator::doSplitNewPage(unsigned pharma, FILE *geoFile,
+unsigned long long PharmerDatabaseCreator::doSplitNewPage(unsigned pharma, FILE *geoFile,
 		ThreePointData *start, ThreePointData *end, ThreePointData *begin, unsigned depth)
 {
 	GeoKDPage page;
 
 	//reserve space
-	unique_lock<shared_mutex> lock(fileAccessLock);
-	fseek(geoFile, 0, SEEK_END);
-	unsigned long location = ftell(geoFile);
+	boost::unique_lock<boost::shared_mutex> lock(fileAccessLock);
+	pharmerFseek(geoFile, 0, SEEK_END);
+	unsigned long long location = pharmerFtell(geoFile);
 	assert(location % sizeof(GeoKDPage) == 0);
 	int ret = fwrite(&page, sizeof(page), 1, geoFile);
 	assert(ret == 1);
@@ -747,7 +751,7 @@ unsigned long PharmerDatabaseCreator::doSplitNewPage(unsigned pharma, FILE *geoF
 
 	//write it out
 	lock.lock();
-	fseek(geoFile, location, SEEK_SET);
+	pharmerFseek(geoFile, location, SEEK_SET);
 	location /= sizeof(GeoKDPage); //indexify
 	ret = fwrite(&page, sizeof(page), 1, geoFile);
 	assert(ret == 1);
@@ -790,12 +794,12 @@ void PharmerDatabaseCreator::createIJKSpatialIndex(int p)
 	//open
 	string gname = string("geoData_") + lexical_cast<string> (p);
 	filesystem::path gpath = dbpath / gname;
-	FILE * geoFile= fopen(gpath.string().c_str(), "w");
+	FILE * geoFile= pharmerFopen(gpath, "wb");
 	geoDataFiles[p] = geoFile;
 	assert(geoFile);
 
 	//write out blank page, there's nothing at index 0
-	fseek(geoFile, 0, SEEK_SET);
+	pharmerFseek(geoFile, 0, SEEK_SET);
 	GeoKDPage blank;
 	fwrite(&blank, sizeof(blank), 1, geoFile);
 
@@ -837,7 +841,7 @@ void PharmerDatabaseSearcher::initializeDatabases()
 	//info - and read it in
 	filesystem::path ipath = dbpath;
 	ipath /= "info";
-	info = fopen(ipath.string().c_str(), "r");
+	info = pharmerFopen(ipath, "rb");
 	assert(info);
 	int read = fread(&stats, sizeof(stats), 1, info);
 	if (read != 1)
@@ -848,7 +852,7 @@ void PharmerDatabaseSearcher::initializeDatabases()
 
 	//pharmas
 	filesystem::path pharmpath = dbpath / "pharmas";
-	ifstream pharmain(pharmpath.string().c_str());
+	PharmerIO::ifstream pharmain(pharmpath.string().c_str());
 	if (!pharmas.read(pharmain))
 	{
 		cerr << "Invalid pharma specification in database.\n";
@@ -860,26 +864,26 @@ void PharmerDatabaseSearcher::initializeDatabases()
 	//moldata
 	filesystem::path mdpath = dbpath;
 	mdpath /= "molData";
-	molData.map(mdpath.string(), true, true);
+	molData.map(mdpath, true, true);
 
 	//smina index and data - do not need to exist
 	filesystem::path smIndex = dbpath / "sminaIndex";
 	if(filesystem::exists(smIndex))
 	{
-		sminaIndex.map(smIndex.string(), true, true);
+		sminaIndex.map(smIndex, true, true);
 		filesystem::path smData = dbpath / "sminaData";
-		sminaData.map(smData.string(), true, true);
+		sminaData.map(smData, true, true);
 	}
 
 	//mids
 	filesystem::path mpath = dbpath;
 	mpath /= "mids";
 	if(filesystem::exists(mpath)) //back-wards compat
-		midList.map(mpath.string(), true, true,true);
+		midList.map(mpath, true, true,true);
 
 	//length histogram
 	filesystem::path binpath = dbpath / "binCnts";
-	binnedCnts.map(binpath.string(),true,false);
+		binnedCnts.map(binpath,true,false);
 	if(binnedCnts.length() == 0)
 	{
 		cerr << "Missing binnedCnts " << binpath << "\n";
@@ -893,7 +897,7 @@ void PharmerDatabaseSearcher::initializeDatabases()
 		string pname = string("pointData_") + lexical_cast<string> (i);
 		filesystem::path pdpath = dbpath / pname;
 		if(filesystem::exists(pdpath))
-			tripletDataArrays[i].map(pdpath.string(), true, true);
+			tripletDataArrays[i].map(pdpath, true, true);
 	}
 
 	//geoData
@@ -903,7 +907,7 @@ void PharmerDatabaseSearcher::initializeDatabases()
 		string gname = string("geoData_") + lexical_cast<string> (i);
 		filesystem::path gpath = dbpath / gname;
 		if(filesystem::exists(gpath))
-			geoDataArrays[i].map(gpath.string(), true, true);
+			geoDataArrays[i].map(gpath, true, true);
 	}
 
 	valid = true;
@@ -990,7 +994,7 @@ inline void dump(ostream& out, const ThreePointData& tpd)
 }
 
 void PharmerDatabaseSearcher::queryProcessPoints(QueryInfo& t,
-		unsigned long startLoc, unsigned long endLoc)
+		unsigned long long startLoc, unsigned long long endLoc)
 {
 	const ThreePointData *start = t.data + startLoc;
 	const ThreePointData *end = t.data + endLoc;
@@ -1019,7 +1023,7 @@ cl::opt<unsigned> searchCutoff("search-cutoff", cl::desc(
 
 static unsigned pageCnt = 0;
 void PharmerDatabaseSearcher::queryIndex(QueryInfo& t, const GeoKDPage *page,
-		unsigned pos, unsigned long startLoc, unsigned long endLoc)
+		unsigned pos, unsigned long long startLoc, unsigned long long endLoc)
 {
 	if(startLoc == endLoc)
 		return;
@@ -1028,7 +1032,7 @@ void PharmerDatabaseSearcher::queryIndex(QueryInfo& t, const GeoKDPage *page,
 		if (t.stopEarly)
 			return;
 		//need another page
-		unsigned long index = page->nextPages[pos - SPLITS_PER_GEOPAGE];
+		unsigned long long index = page->nextPages[pos - SPLITS_PER_GEOPAGE];
 		pageCnt++;
 		queryIndex(t, &t.pages[index], 1, startLoc, endLoc);
 	}
@@ -1138,14 +1142,14 @@ void PharmerDatabaseSearcher::generateTripletMatches(const vector<vector<
 	}
 }
 
-typedef pair<unsigned long, unsigned long> ulong_pair;
+typedef pair<unsigned long long, unsigned long long> ulong_pair;
 static bool first_pair_cmp(const ulong_pair& lhs, const ulong_pair& rhs)
 {
 	return lhs.first < rhs.first;
 }
 //find the smina data location given the moldata location and copy the smina
 //data to out
-void PharmerDatabaseSearcher::getSminaData(unsigned long molloc, ostream& out)
+void PharmerDatabaseSearcher::getSminaData(unsigned long long molloc, ostream& out)
 {
 	ulong_pair findit(molloc, 0);
 
@@ -1163,7 +1167,7 @@ void PharmerDatabaseSearcher::getSminaData(unsigned long molloc, ostream& out)
 	assert(pos >= sminaIndex.begin());
 
 	//pos is now the correct spot
-	unsigned long sminaloc = pos->second;
+	unsigned long long sminaloc = pos->second;
 	unsigned sz = 0;
 	memcpy(&sz, sminaData.begin()+sminaloc, sizeof(unsigned)); //size of smina data
 	out.write(sminaData.begin()+sminaloc+sizeof(unsigned), sz);

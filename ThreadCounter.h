@@ -27,6 +27,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef THREADCOUNTER_H_
 #define THREADCOUNTER_H_
 
+#include "AtomicOps.h"
+
 //thread safe counter for running threads (upto hardware supported)
 class ThreadCounter
 {
@@ -43,11 +45,11 @@ public:
 	{
 		if(count < maxThreads)
 		{
-			unsigned cur = __sync_fetch_and_add(&count, 1);
+			unsigned cur = PharmerAtomic::fetchAdd(&count, 1);
 			if(cur < maxThreads)
 				return true;
 			//someone else beat us to it
-			__sync_fetch_and_sub(&count, 1);
+			PharmerAtomic::fetchSub(&count, 1);
 			return false;
 		}
 		else
@@ -56,7 +58,7 @@ public:
 
 	void reduceThreadCount()
 	{
-		__sync_fetch_and_sub(&count, 1);
+		PharmerAtomic::fetchSub(&count, 1);
 	}
 };
 

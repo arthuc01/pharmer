@@ -2,33 +2,34 @@
 
 ## Objective
 
-Port the original Pharmer engine to native Windows while retaining Linux support, its scientific algorithms, its licensing and attribution, and the original command-line behavior. First establish a repeatable reference build and regression fixtures; then address platform compatibility; then package the executable and add the standard-library Python wrapper.
+Port original Pharmer to native Windows while retaining Linux support, scientific algorithms, licensing and attribution. Establish the reference behavior first, then finish portability, package, Python API, validation, and benchmarks.
 
-## Progress
+## Progress record
 
-| Phase | State | Record |
+| Phase | State | Evidence / remaining work |
 |---|---|---|
-| Repository audit | Complete | Original checkout is commit `2190ad7189d8a80abd26b3b89e2f436be559441e` (2015-02-19), matching `origin/master`; preserved as tag `upstream-original-2015-02-19`. Findings are in `docs/portability_audit.md`. |
-| Reference build | Initial baseline established | Added a CMake GNU C++98 build and a Docker toolchain pinned to Ubuntu image digest, apt snapshot, Open Babel 2.4.1 commit, and JsonCpp 1.7.4 commit. A fresh image build, clean compile, and one-molecule CLI regression passed. Static JsonCpp linkage is required to avoid a confirmed shared-library shutdown crash. The apt snapshot pins development package resolution; the reference setup is not yet the final portable distribution build. |
-| Windows port | Not started | Prioritize memory mapping, POSIX process creation, timing, atomics, `unsigned long` file fields, and filesystem encoding. |
-| CI and portable package | Not started | Build and test on clean Linux and Windows runners before claiming package portability. |
-| Python API | Not started | Derive all arguments and query fields from the existing implementation and verify with executable experiments. |
-| Scientific validation | Not started | Capture Linux reference hit sets and RMSD values before portability changes. |
-| Benchmarks | Not started | Benchmark only after correctness fixtures and a functioning cross-platform build. |
-| Documentation | In progress | Added the portability audit, progress record, build instructions, fixture provenance, and source-derived pharmacophore-format draft. Query-generation and basic search behavior are now experimentally confirmed; remaining format and requirement details still need tests. |
+| Repository audit | Complete | Original upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` preserved by tag `upstream-original-2015-02-19`; findings in `portability_audit.md`. |
+| Linux reference build | Passing initial fixture | Docker toolchain pins Ubuntu image digest and apt snapshot, Open Babel 2.4.1 and JsonCpp 1.7.4 commits. Linux CLI and Python API tests pass. |
+| Native Windows port | Passing initial fixture | MinGW-w64/UCRT64 build against Open Babel 2.4.1 built and ran locally. Windows CLI and Python API tests pass, including a path with spaces/non-ASCII characters. |
+| Database behavior | Initial cross-platform check | Linux and Windows each return phenol molecule ID 0 and RMSD `0.00042719606`. Binary database writes now use binary file modes. Raw database page layouts differ; cross-platform database reuse is unsupported. |
+| Python API | Initial implementation | `pharmer/__init__.py` uses only Python standard library; generation, database creation, query construction/loading, search parsing, errors, timeouts, and SDF export are covered by integration tests. Add packaging/install workflow and complete API guide. |
+| CI / portable package | Incomplete | Linux Actions job uses pinned reference image. Windows Actions still needs a pinned Open Babel 2 build and dependency-closed ZIP test. Do not distribute a release yet. |
+| Scientific validation | Initial fixture only | Broader feature perception, conformers, boundary cases, query negatives, corruption, and threading consistency matrix remains. |
+| Benchmarks | Not started | Establish reproducible benchmark datasets and measurements only after broader correctness coverage. |
+| Documentation | In progress | Audit, build, format, validation, plan, README and API/quickstart drafts are being maintained; benchmark report and final licensing notices still need validation. |
 
 ## Development rules
 
-- Keep the upstream source commit identifiable and unmodified as tag `upstream-original-2015-02-19`.
-- Make small changes that preserve algorithms and query semantics.
-- Record build commands, exact dependency versions, observed results, and known gaps.
-- Do not claim a build, test, scientific comparison, or benchmark succeeded until it has run.
-- Keep benchmark datasets outside Git history and record their source and licence.
-- Do not publish a stable release until the portable package and scientific validation criteria are met.
+- Preserve the original tagged source and attribution.
+- Prefer small platform layers; do not replace Pharmer search algorithms.
+- Record only builds, tests, and measurements that ran successfully.
+- Keep benchmark datasets outside Git and record source and licence.
+- Do not publish a stable release before package and scientific validation pass.
 
-## Current blockers
+## Current limitations
 
-- No Windows compiler build or native Windows runtime has been demonstrated yet.
-- The Linux baseline currently validates one generated positive fixture only; the broader scientific regression matrix remains to be built.
-- Package and CI workflows, the Python API, and benchmark suite remain unimplemented.
-- The available `graphify` code indexer failed during AST extraction with Windows `Access is denied`; source inspection continues directly.
+- Only a one-molecule phenol positive fixture has cross-platform scientific evidence.
+- Windows has only been tested on the development machine with Open Babel runtime files available; a self-contained extracted ZIP has not been tested.
+- Windows Actions now builds the pinned Open Babel 2.4.1 source with explicit compatibility patches; the workflow has not yet run on GitHub Actions.
+- Database page formats vary between tested Linux and Windows builds. Generate and search a database on the same platform and software build.
+- No representative-library performance measurements exist yet.

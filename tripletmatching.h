@@ -244,7 +244,7 @@ public:
 };
 
 
-typedef long int128_t_a8 __attribute__((mode(TI))) __attribute__((aligned(8)));
+typedef __int128 int128_t_a8 __attribute__((aligned(8)));
 
 //stores all the matching triples for a unique conformer
 struct TripletMatch
@@ -253,7 +253,7 @@ struct TripletMatch
 	int128_t_a8	 mustMatch; //indices the current triple must contain two of
 	int128_t_a8	nextMustMatch; //indices for the next triple
 
-	unsigned long id:TPD_MOLDATA_BITS; //mol we are matching
+	uint64_t id:TPD_MOLDATA_BITS; //mol we are matching
 	unsigned molid:TPD_MOLID_BITS;
 
 	float weight;
@@ -369,16 +369,16 @@ class TripletMatchHash
 {
 	TripletMatch **table;
 	unsigned prime_index;
-	unsigned long table_size;
-	unsigned long num_elements;
+	unsigned long long table_size;
+	unsigned long long num_elements;
 
 	TripletMatchAllocator& alloc;
 
-	const static unsigned long  prime_list[];
+	const static unsigned long long  prime_list[];
 	static unsigned const endPrimeIndex;
 
 	void grow();
-	unsigned long hash(unsigned long id)
+	unsigned long long hash(unsigned long long id)
 	{
 		//hash int using murmerhash2
 		const uint64_t m = 0xc6a4a7935bd1e995;
@@ -400,9 +400,9 @@ class TripletMatchHash
 		return h % table_size;
 	}
 
-	unsigned long getPos(unsigned long id)
+	unsigned long long getPos(unsigned long long id)
 	{
-		unsigned long pos = hash(id);
+		unsigned long long pos = hash(id);
 		while (table[pos] != NULL)
 		{
 			if (table[pos]->id == id)
@@ -427,7 +427,7 @@ public:
 	}
 
 	//return non-null if pm already exists
-	TripletMatch* exists(unsigned long id)
+	TripletMatch* exists(unsigned long long id)
 	{
 		return table[getPos(id)];
 	}
@@ -436,9 +436,9 @@ public:
 	//alternatively, if returns an already created triplet match
 	TripletMatch* create(unsigned mid, const ThreePointData& tdata)
 	{
-		unsigned long id = tdata.molPos;
+		unsigned long long id = tdata.molPos;
 
-		unsigned long pos = hash(id);
+		unsigned long long pos = hash(id);
 		while (table[pos] != NULL)
 		{
 			if (table[pos]->id == id)
@@ -460,9 +460,9 @@ public:
 		return match;
 	}
 
-	unsigned long size() const { return table_size; };
+	unsigned long long size() const { return table_size; };
 
-	TripletMatch* operator[](unsigned long pos) { return table[pos]; }
+	TripletMatch* operator[](unsigned long long pos) { return table[pos]; }
 };
 
 //keep track of all our  matches in a thread safe manner; however
@@ -476,13 +476,13 @@ class TripletMatches
 	TripletMatchHash seenMatches;
 
 	typedef union {
-		unsigned long head;
+		unsigned long long head;
 		long padding[16]; //eliminate false sharing
 	} HeadType;
 
 	vector<HeadType> heads;
 
-	vector<unsigned long> counts;
+	vector<unsigned long long> counts;
 	unsigned curIndex;
 	unsigned qsize;
 
@@ -512,7 +512,7 @@ public:
 	bool add(unsigned mid, const ThreePointData& tdata, const QueryTriplet& trip, unsigned which)
 	{
 		//see if we've seen this match already
-		unsigned long key = tdata.molPos;
+		unsigned long long key = tdata.molPos;
 		TripletMatch *match = NULL;
 
 		//check against query params
@@ -563,7 +563,7 @@ public:
 		assert(t < nthreads);
 		while(heads[t].head < seenMatches.size())
 		{
-			unsigned long pos = heads[t].head;
+			unsigned long long pos = heads[t].head;
 			heads[t].head += nthreads;
 
 			if(seenMatches[pos] != NULL)

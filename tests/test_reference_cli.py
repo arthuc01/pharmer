@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -35,19 +36,21 @@ def run(engine, *args):
 class ReferenceCliTests(unittest.TestCase):
     def test_perception_database_search_and_sdf_export(self):
         engine = executable()
-        with tempfile.TemporaryDirectory(prefix="pharmer reference ") as tmp:
+        with tempfile.TemporaryDirectory(prefix="pharmer Δ reference ") as tmp:
             temp = Path(tmp)
             query_path = temp / "phenol query.json"
             database = temp / "phenol database"
             output = temp / "phenol hits.sdf"
+            input_file = temp / "phenol Δ input.sdf"
+            shutil.copyfile(FIXTURES / "phenol.sdf", input_file)
 
-            run(engine, "pharma", "-in", FIXTURES / "phenol.sdf", "-out", query_path)
+            run(engine, "pharma", "-in", input_file, "-out", query_path)
             query = json.loads(query_path.read_text(encoding="utf-8"))
             names = {point["name"] for point in query["points"]}
             self.assertGreaterEqual(len(query["points"]), 3)
             self.assertTrue({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "Hydrophobic"} <= names)
 
-            create = run(engine, "dbcreate", "-dbdir", database, "-in", FIXTURES / "phenol.sdf")
+            create = run(engine, "dbcreate", "-dbdir", database, "-in", input_file)
             self.assertIn("1\tconformations", create.stdout)
             self.assertIn("1\tmolecules", create.stdout)
 

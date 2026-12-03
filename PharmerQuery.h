@@ -44,6 +44,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "tripletmatching.h"
 #include "params.h"
 #include "Excluder.h"
+#include "AtomicOps.h"
 #include "pharmarec.h"
 #include "pharmerdb.h"
 
@@ -161,7 +162,7 @@ class PharmerQuery
 		return dbcnt;
 	}
 
-	unsigned long getLocation(const QueryResult* r,boost::shared_ptr<PharmerDatabaseSearcher>& db);
+	unsigned long long getLocation(const QueryResult* r,boost::shared_ptr<PharmerDatabaseSearcher>& db);
 
 	static void thread_sendSmina(PharmerQuery *query, stream_ptr out, unsigned max);
 
@@ -224,11 +225,11 @@ public:
 	//that is in use
 	void decrementUseCnt()
 	{
-		__sync_fetch_and_sub(&inUseCnt, 1);
+		PharmerAtomic::fetchSub(&inUseCnt, 1);
 	}
 	void incrementUseCnt()
 	{
-		__sync_fetch_and_add(&inUseCnt, 1);
+		PharmerAtomic::fetchAdd(&inUseCnt, 1);
 	}
 	int inUse()
 	{

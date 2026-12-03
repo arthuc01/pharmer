@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #ifndef SPINLOCK_H_
 #define SPINLOCK_H_
 #include <cassert>
+#include "AtomicOps.h"
 
 enum SpinMutexEnum {SpinMutexUnlocked, SpinMutexLocked};
 
@@ -52,7 +53,9 @@ public:
 
 	static void acquire(SpinMutex& m)
 	{
-		while(!__sync_bool_compare_and_swap (&m.val, SpinMutexUnlocked, SpinMutexLocked))
+		while(!PharmerAtomic::compareExchange(
+				reinterpret_cast<volatile int *>(&m.val),
+				SpinMutexLocked, SpinMutexUnlocked))
 			; //spin if was already locked
 		assert(m.val == SpinMutexLocked);
 	}
@@ -60,7 +63,8 @@ public:
 	static void release(SpinMutex& m)
 	{
 		assert(m.val == SpinMutexLocked);
-		m.val = SpinMutexUnlocked;
+		PharmerAtomic::release(
+				reinterpret_cast<volatile unsigned *>(&m.val), SpinMutexUnlocked);
 	}
 
 	void acquire() { acquire(mutex); holdsLock = true; }

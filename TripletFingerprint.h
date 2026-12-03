@@ -42,8 +42,8 @@ extern cl::opt<unsigned> BloomBitsLarge;
 extern cl::opt<unsigned> BloomBitsSmall;
 
 
-typedef unsigned long uint128_t __attribute__((mode(TI)));
-typedef long int128_t __attribute__((mode(TI)));
+typedef unsigned __int128 uint128_t;
+typedef __int128 int128_t;
 
 struct TripletFingerprint
 {
@@ -105,7 +105,7 @@ struct TripletFingerprint
 			return f2 & (one << (pos - 128));
 	}
 
-	static void bloom(unsigned long val, uint128_t& f1, uint128_t& f2, unsigned bits);
+	static void bloom(unsigned long long val, uint128_t& f1, uint128_t& f2, unsigned bits);
 
 	TripletFingerprint& operator|=(const TripletFingerprint& rhs)
 	{
@@ -194,15 +194,15 @@ class ThresholdComputer
 	unsigned steps;
 	double incr;
 
-	vector<vector<vector<unsigned long> > > counts; //indexed by pharma, then by threshold choice, then by equivalence class
+	vector<vector<vector<unsigned long long> > > counts; //indexed by pharma, then by threshold choice, then by equivalence class
 
 	vector<vector<unsigned> > curr; //bit mask for current, indexed by pharma then threshold choice
 
 public:
 
 	ThresholdComputer(unsigned nump, unsigned s, double inc) :
-		steps(s), incr(inc), counts(nump, vector<vector<unsigned long> > (s,
-				vector<unsigned long> (4, 0))), curr(nump, vector<unsigned> (s,
+		steps(s), incr(inc), counts(nump, vector<vector<unsigned long long> > (s,
+				vector<unsigned long long> (4, 0))), curr(nump, vector<unsigned> (s,
 				0))
 	{
 
@@ -245,11 +245,11 @@ public:
 	{
 		for (unsigned p = 0, np = counts.size(); p < np; p++)
 		{
-			unsigned long maxmin = 0;
+			unsigned long long maxmin = 0;
 			unsigned bestt = 0;
 			for (unsigned t = 0, nt = counts[p].size(); t < nt; t++)
 			{
-				unsigned long min = std::min(counts[p][t][0], counts[p][t][1]
+				unsigned long long min = std::min(counts[p][t][0], counts[p][t][1]
 						+ counts[p][t][3]);
 				min = std::min(min, counts[p][t][2] + counts[p][t][3]);
 				if (min > maxmin)

@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <queue>
 #include <functional>
 #include <boost/unordered_map.hpp>
+#include "AtomicOps.h"
 #include "SpinLock.h"
 
 using namespace std;
@@ -69,7 +70,7 @@ public:
 	//only use if multithreaded
 	void addProducer()
 	{
-		__sync_fetch_and_add(&registeredProducers, 1);
+		PharmerAtomic::fetchAdd(&registeredProducers, 1);
 	}
 
 	//remove  a producer, indicating no more data
@@ -77,7 +78,7 @@ public:
 	void removeProducer()
 	{
 		assert(registeredProducers > 0);
-		__sync_fetch_and_sub(&registeredProducers, 1);
+		PharmerAtomic::fetchSub(&registeredProducers, 1);
 	}
 
 	unsigned numProducers() { return registeredProducers; }

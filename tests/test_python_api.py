@@ -1,0 +1,60 @@
+"""Exercise the public, standard-library-only Python API against a tiny fixture."""
+
+import math
+from pathlib import Path
+import tempfile
+import unittest
+
+from pharmer import Pharmer, Pharmacophore
+
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "tests" / "fixtures"
+
+
+class PythonApiTests(unittest.TestCase):
+    def test_generation_database_and_structured_search(self):
+        engine = Pharmer()
+        with tempfile.TemporaryDirectory(prefix="pharmer python ") as tmp:
+            work = Path(tmp)
+            source = work / "phenol source.sdf"
+            source.write_bytes((FIXTURES / "phenol.sdf").read_bytes())
+            query_file = work / "query.json"
+            query = engine.generate_pharmacophore(source, query_file)
+            self.assertGreaterEqual(len(query.points), 3)
+            self.assertTrue({p["name"] for p in query.points}.issuperset(
+                {"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "Hydrophobic"}))
+
+            database = work / "phenol database"
+            engine.create_database(source, database, threads=1)
+            exported = work / "hits.sdf"
+            hits = engine.search(database, query, threads=2, export=exported)
+            self.assertEqual(len(hits), 1)
+            self.assertEqual(hits[0].molecule_id, 0)
+            self.assertTrue(math.isclose(hits[0].rmsd, 0.00042719606, abs_tol=1e-8))
+            self.assertIn("> <rmsd>", exported.read_text(encoding="utf-8"))
+
+    def test_query_construction_and_validation(self):
+        query = Pharmacophore()
+        query.add_feature("HydrogenAcceptor", x=0, y=0, z=0, radius=0.8,
+                          vector={"x": 1, "y": 0, "z": 0})
+        query.add_feature("HydrogenDonor", x=1, y=0, z=0)
+        query.add_feature("Aromatic", x=0, y=1, z=0)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = query.save(Path(tmp) / "query.json")
+            loaded = Pharmacophore.load(path)
+            self.assertEqual(len(loaded.points), 3)
+            self.assertEqual(loaded.points[0]["vector"][0]["x"], 1)
+        with self.assertRaises(ValueError):
+            Pharmacophore().validate()
+
+    def test_capability_detection(self):
+        capabilities = Pharmer().capabilities()
+        self.assertIn("dbcreate", capabilities["commands"])
+        self.assertIn("dbsearch", capabilities["commands"])
+        self.assertEqual(capabilities["wrapper_version"], "0.1.0-dev")
+        self.assertIsNone(capabilities["native_version"])
+
+
+if __name__ == "__main__":
+    unittest.main()

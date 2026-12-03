@@ -4,7 +4,7 @@
 
 This audit covers the complete tracked source tree at upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e`, authored on 2015-02-19. The local `dev/windows-port` branch points to the same commit as `origin/master`. The checkout contains the C++ implementation, a bundled command-line parser, and bundled TinyXML sources. It contains no tests, molecular fixtures, package manifests, CMake project, or CI workflow.
 
-The original commit is preserved by the local tag `upstream-original-2015-02-19`.
+The original commit is preserved by the tag `upstream-original-2015-02-19`.
 
 The first executable Linux reference build is now defined by
 `docker/linux-reference.Dockerfile` and `CMakeLists.txt`; its toolchain and
@@ -54,7 +54,7 @@ The core scientific path is implemented in `pharmarec.*`, `PMol.*`, `ThreePointD
 - `pharmerdb.h` uses `__attribute__((__packed__))` for `MolDataHeader`; this is a GCC extension. An explicit serialized layout or compiler-portable packing is required.
 - `random()` is used in the spatial partitioner. Its behavior and declarations vary by platform.
 - Many path operations convert Boost filesystem paths to narrow `std::string` and call narrow C file APIs. Windows Unicode paths and paths containing spaces need explicit coverage.
-- `fseek`/`ftell` and `unsigned long` are used for offsets. Large-file behavior and Windows 32-bit `long` need review, even on x86-64.
+- `fseek`/`ftell` and `unsigned long` were used for offsets. The port uses 64-bit seek helpers for large files and has converted database offsets to explicit 64-bit values where needed.
 - The current formats appear to serialize host-native integers/floats and whole C++ structs to files. Endianness, packing, padding, integer width and compiler ABI are therefore compatibility constraints.
 
 ## Memory mapping and binary database format
@@ -64,12 +64,12 @@ The core scientific path is implemented in `pharmarec.*`, `PMol.*`, `ThreePointD
 Known binary assumptions include:
 
 - `MolDataHeader` contains `unsigned molID`, `float molWeight`, and `unsigned short confidx`, then is packed. On common 32-bit-`unsigned` ABIs this record is 10 bytes.
-- `GeoKDPage` serializes arrays of `GeoKDPageNode` and `unsigned long nextPages[]` directly. `unsigned long` is 64-bit on LP64 Linux and 32-bit on Windows LLP64, so the page layout is not cross-platform stable.
-- Other index offsets and statistics use `unsigned long`, `long`, `unsigned`, `short`, and raw `sizeof(struct)` writes. Struct padding/alignment can vary.
-- `ThreePointData` and PMol payloads have compact custom representations, but the full encoding and validation behavior have not yet been exercised experimentally.
-- The metadata has no evident magic value or schema/version handshake in the portions inspected. Searchers read raw statistics and assume files are valid; compatibility checks and corruption handling are inadequate for portable distribution.
+- `GeoKDPage` serializes arrays of `GeoKDPageNode` and page offsets directly. Raw structures and bit-fields still have compiler-dependent alignment; measured Linux and Windows page sizes differ.
+- Raw structures and statistics are still written directly; struct padding/alignment and bit-field ordering can vary between compilers.
+- `ThreePointData` and PMol payloads have compact custom representations. A compile-time size check preserves the 64-byte triplet record on the tested compilers; field ordering and the rest of the database encoding are not yet standardized.
+- The metadata has no evident magic value or schema/version handshake in the portions inspected. Searchers read raw statistics and assume files are valid; compatibility checks and corruption handling are inadequate for portable distribution. The Windows port initially wrote raw files in text mode, which expanded embedded LF bytes; database/index streams now open in binary mode. The basic Linux and Windows fixture each pass, but their databases are not cross-platform compatible.
 
-Until byte-level checks and cross-platform fixtures prove otherwise, database directories must be treated as compiler/platform/version-specific. A portable format migration must preserve the original search index and scientific algorithm; it must not silently reinterpret old data.
+The tested database page files have different sizes between Linux and Windows even though the phenol hit set and RMSD agree. Treat database directories as compiler/platform/version-specific. A portable format migration must preserve the original search index and scientific algorithm; it must not silently reinterpret old data.
 
 ## Binary model and alignment risks
 
@@ -93,17 +93,16 @@ The source computes point weights as `1/radius^2`; default weighted RMSD is cons
 
 ## Existing tests and examples
 
-There are no tracked tests, test runner, molecular fixtures, query fixtures, example datasets, or recorded expected search results. The README contains command examples and the default SMARTS definitions, but not a regression workflow. Small redistributable molecules and known-match query pairs must be added before portability edits alter behavior.
+The repository now contains a redistributable phenol SDF fixture, generated query baseline, and CLI/Python integration tests. This only covers one positive molecule and is not the validation matrix needed for a stable release.
 
 ## Initial build and validation status
 
-No C++ compiler, CMake executable, or Open Babel installation was found on PATH in the development environment. Docker Desktop is installed, but its Linux engine could not be reached in this session; WSL also returned `E_ACCESSDENIED` while enumerating distributions. The repository has not yet been built. An attempt to generate a code graph using the available `graphify` tool failed with Windows `Access is denied` during AST extraction; direct source inspection was used instead. No scientific result or performance measurement has been produced.
+The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass the current one-molecule phenol CLI and Python integration cases. Windows runtime dependency closure, a clean extracted ZIP test, broad scientific validation, and performance measurement remain outstanding.
 
 ## Recommended porting order
 
-1. Establish a pinned Linux toolchain/dependency recipe and capture CLI help plus `pharma`, `dbcreate`, `dbsearch`, and export outputs from small fixtures.
-2. Introduce CMake targets that separate the standalone scientific core from the FastCGI server and optional smina functions.
-3. Replace platform dependencies with narrow abstractions: mapped files, monotonic timing, atomics, large-file offsets, paths, and database worker orchestration.
-4. Define and validate a portable database serialization while preserving the original indexing/search algorithms; explicitly detect incompatible legacy databases.
-5. Build native Windows x86-64 and Linux in CI, compare hit identities/RMSD against the reference, and exercise an extracted ZIP from a clean Windows runner.
-6. Add the Python standard-library subprocess wrapper, documentation, and benchmark suite after command behavior is experimentally established.
+1. Expand the pinned Linux and native Windows regression fixtures across perception, conformers, query semantics, and error cases.
+2. Run the pinned Windows dependency recipe in CI and create a dependency-closed ZIP; validate extraction, Unicode paths, and execution on a clean runner.
+3. Add database version/corruption checks and document platform-specific database generation requirements.
+4. Finish package/user documentation and third-party redistribution notices.
+5. Add licensed real-library benchmarks and publish measurements only after correctness coverage is adequate.

@@ -38,7 +38,7 @@
 
 using namespace std;
 extern cl::opt<bool> UnWeightedRMSD;
-typedef long int128_t __attribute__((mode(TI)));
+typedef __int128 int128_t;
 
 class Corresponder
 {

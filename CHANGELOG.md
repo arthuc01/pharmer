@@ -6,9 +6,15 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
-- Preserved the upstream source commit `2190ad7189d8a80abd26b3b89e2f436be559441e`
-  as the `upstream-original-2015-02-19` Git tag.
-- Added a repository portability audit, development progress record, and a
-  source-derived pharmacophore format draft.
-- No native Windows executable, portable ZIP, Python API, or validated
-  cross-platform database format is available yet.
+- Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
+  Git tag `upstream-original-2015-02-19`.
+- Added a reproducible Linux reference CMake/Docker build and fixture suite.
+- Added native Windows portability layers for mapping, timing, atomics, UTF-8
+  paths, and large-file offsets; made server and tcmalloc dependencies optional.
+- Fixed Windows database corruption by opening raw database files in binary
+  mode. Linux and Windows phenol searches return the same hit and RMSD.
+- Added initial standard-library Python API and CLI/Python integration tests.
+- Added audit, build, Windows quickstart, Python API, validation, benchmark,
+  pharmacophore format, and development plan documentation.
+- Portable Windows ZIP, broad scientific validation, and performance results
+  remain incomplete.

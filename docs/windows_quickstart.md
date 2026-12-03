@@ -1,0 +1,32 @@
+# Windows quickstart
+
+The final dependency-closed ZIP is not available yet. This page documents the
+intended workflow and the current development package limitation; do not
+assume the locally built executable runs on another machine until the ZIP is
+validated on a clean Windows runner.
+
+Once the portable ZIP is produced, the user workflow will be:
+
+1. Extract it to a writable folder such as `C:\\Users\\you\\Pharmer`.
+2. Install ordinary Python 3.9 or later if it is not already present; no
+   Python packages are required.
+3. Put the input SDF in a writable working folder and use the package's
+   `python` folder on `PYTHONPATH` (final packaging layout pending).
+4. Create a database and search with:
+
+```python
+from pharmer import Pharmer
+
+engine = Pharmer(executable=r"C:\\Users\\you\\Pharmer\\bin\\pharmer.exe")
+engine.create_database(r"C:\\data\\library.sdf", r"C:\\data\\library_db", threads=4)
+query = engine.generate_pharmacophore(
+    r"C:\\data\\known_ligand.sdf", r"C:\\data\\query.json")
+hits = engine.search(r"C:\\data\\library_db", query,
+                     threads=4, export=r"C:\\data\\hits.sdf")
+print(len(hits), hits[:3])
+```
+
+Database creation can take time and uses the original Pharmer feature
+perception/indexing path. Keep each database with the platform and Pharmer
+build that created it. More complete instructions will replace this note once
+the self-contained ZIP is tested from a clean Windows environment.

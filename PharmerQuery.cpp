@@ -25,7 +25,9 @@
  */
 
 
+#ifdef PHARMER_USE_TCMALLOC
 #include <google/malloc_extension.h>
+#endif
 #include <boost/iostreams/filtering_stream.hpp>
 #include <boost/iostreams/filter/gzip.hpp>
 #include <boost/assign/list_of.hpp>
@@ -44,7 +46,7 @@ static JSonQueryParser jsonParser;
 static PH4Parser ph4Parser;
 static PMLParser pmlParser;
 
-static unordered_map<string, QueryParser*> parsers = assign::map_list_of("",
+static boost::unordered_map<string, QueryParser*> parsers = assign::map_list_of("",
 		(QueryParser*) &textParser)(".txt", (QueryParser*) &textParser)(".json",
 		(QueryParser*) &jsonParser)(".query", (QueryParser*) &jsonParser)(
 		".ph4", (QueryParser*) &ph4Parser)(".pml", (QueryParser*) &pmlParser);
@@ -271,6 +273,7 @@ void PharmerQuery::checkThreads()
 			tripletMatchThread = NULL; // thread is done
 			if (!Quiet)
 			{
+				#ifdef PHARMER_USE_TCMALLOC
 				size_t mem = 0;
 				MallocExtension::instance()->GetNumericProperty(
 						"generic.current_allocated_bytes", &mem);
@@ -278,6 +281,9 @@ void PharmerQuery::checkThreads()
 						/ 10000.0;
 				cout << "CORALLOC NUMCHUNKS " << coralloc.numChunks() << "\t"
 						<< gb << "GB\n";
+				#else
+				cout << "CORALLOC NUMCHUNKS " << coralloc.numChunks() << "\n";
+				#endif
 			}
 		}
 	}
@@ -292,7 +298,7 @@ void PharmerQuery::thread_tripletMatches(PharmerQuery *query)
 
 	for (unsigned t = 0; t < query->nthreads; t++)
 	{
-		tmthreads.add_thread(new thread(thread_tripletMatch, query));
+		tmthreads.add_thread(new boost::thread(thread_tripletMatch, query));
 	}
 	tmthreads.join_all();
 }
@@ -354,7 +360,7 @@ void PharmerQuery::execute(bool block)
 		dbSearchQ.push(d);
 
 	assert(tripletMatchThread == NULL);
-	tripletMatchThread = new thread(thread_tripletMatches, this);
+	tripletMatchThread = new boost::thread(thread_tripletMatches, this);
 
 	if (block) //wait for completion
 	{
@@ -461,8 +467,8 @@ bool PharmerQuery::isExcluded(QueryResult* result)
 
 	MolData mdata;
 	PMolReaderSingleAlloc pread;
-	shared_ptr<PharmerDatabaseSearcher> db;
-	unsigned long loc = getLocation(result, db);
+	boost::shared_ptr<PharmerDatabaseSearcher> db;
+	unsigned long long loc = getLocation(result, db);
 	db->getMolData(loc, mdata, pread);
 
 	vector<FloatCoord> coords;
@@ -481,7 +487,7 @@ void PharmerQuery::reduceResults()
 {
 	if (params.reduceConfs != 0 && params.reduceConfs != UINT_MAX)
 	{
-		unordered_map<unsigned, unsigned> molCnts;
+		boost::unordered_map<unsigned, unsigned> molCnts;
 		vector<QueryResult*> newr;
 		newr.reserve(results.size());
 		for (unsigned i = 0, n = results.size(); i < n; i++)
@@ -560,8 +566,8 @@ void PharmerQuery::setExtraInfo(QueryResult& r)
 {
 	if (!r.name[0])
 	{
-		shared_ptr<PharmerDatabaseSearcher> db;
-		unsigned long loc = getLocation(&r, db);
+		boost::shared_ptr<PharmerDatabaseSearcher> db;
+		unsigned long long loc = getLocation(&r, db);
 
 		//TODO: make this more efficient (don't need to unpack full mol)
 		MolData mdata;
@@ -605,14 +611,14 @@ static bool locationCompare(const QueryResult* lhs, const QueryResult* rhs)
 	return lhs->c->location < rhs->c->location;
 }
 
-unsigned long PharmerQuery::getLocation(const QueryResult* r,
-		shared_ptr<PharmerDatabaseSearcher>& db)
+unsigned long long PharmerQuery::getLocation(const QueryResult* r,
+		boost::shared_ptr<PharmerDatabaseSearcher>& db)
 {
 	unsigned dbid = r->c->location % maxID();
 	unsigned dbi = 0;
 	unsigned index = 0;
 	dbCoords(dbid, dbi, index);
-	unsigned long loc = r->c->location / maxID();
+	unsigned long long loc = r->c->location / maxID();
 	db = databases[dbi][index].db;
 	return loc;
 }
@@ -634,8 +640,8 @@ void PharmerQuery::outputMols(ostream& out)
 	for (unsigned i = 0, n = myres.size(); i < n && out; i++)
 	{
 		access();
-		shared_ptr<PharmerDatabaseSearcher> db;
-		unsigned long loc = getLocation(myres[i], db);
+		boost::shared_ptr<PharmerDatabaseSearcher> db;
+		unsigned long long loc = getLocation(myres[i], db);
 
 		sddata.clear();
 		sddata.push_back(
@@ -657,8 +663,8 @@ void PharmerQuery::outputMol(const QueryResult* mol, ostream& out,
 
 	sddata.push_back(ASDDataItem("rmsd", lexical_cast<string>(mol->c->val)));
 
-	shared_ptr<PharmerDatabaseSearcher> db;
-	unsigned long loc = getLocation(mol, db);
+	boost::shared_ptr<PharmerDatabaseSearcher> db;
+	unsigned long long loc = getLocation(mol, db);
 
 	db->getMolData(loc, mdata, pread);
 
@@ -809,8 +815,8 @@ void PharmerQuery::thread_sendSmina(PharmerQuery *query, stream_ptr out,
 		{
 			query->access();
 			QueryResult *r = rescopy[i];
-			shared_ptr<PharmerDatabaseSearcher> db;
-			unsigned long loc = query->getLocation(r, db);
+			boost::shared_ptr<PharmerDatabaseSearcher> db;
+			unsigned long long loc = query->getLocation(r, db);
 
 			//extract and zip rmsd transform
 			stringstream str; //need to gzip rotation info

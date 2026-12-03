@@ -42,6 +42,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include <openbabel/mol.h>
 
 #include "MMappedRegion.h"
+#include "PharmerIO.h"
 #include "CommandLine2/CommandLine.h"
 #include "pharmarec.h"
 #include "ThreePointData.h"
@@ -61,12 +62,12 @@ extern cl::opt<bool> Quiet;
 
 struct PointDataFile
 {
-	string name;
+	boost::filesystem::path name;
 	FILE *file;
-	long length;
+	long long length;
 	unsigned phTrip;
 	PointDataFile(): file(NULL), length(0),  phTrip(0) {}
-	PointDataFile(const string& nm, unsigned p): name(nm), file(NULL), length(0), phTrip(p)
+	PointDataFile(const boost::filesystem::path& nm, unsigned p): name(nm), file(NULL), length(0), phTrip(p)
 	{
 	}
 
@@ -79,9 +80,9 @@ struct PointDataFile
 		if(size == 0) return;
 		if(file == NULL)
 		{
-			file = fopen(name.c_str(), "w+");
+			file = pharmerFopen(name, "wb+");
 			assert(file);
-#ifdef POSIX_FADV_SEQUENTIAL
+#if !defined(_WIN32) && defined(POSIX_FADV_SEQUENTIAL)
 			posix_fadvise(fileno(file), 0, 0, POSIX_FADV_SEQUENTIAL);
 #endif
 		}
@@ -189,9 +190,9 @@ struct MolData
 	MolData(): confidx(0) {}
 
 	bool read(FILE *molData, PMolReader& areader);
-	bool read(FILE *molData, unsigned long location, PMolReader& areader);
-	bool read(unsigned char *molData, unsigned long location, PMolReader& areader);
-	void readDataOnly(unsigned char *molData, unsigned long location);
+	bool read(FILE *molData, unsigned long long location, PMolReader& areader);
+	bool read(unsigned char *molData, unsigned long long location, PMolReader& areader);
+	void readDataOnly(unsigned char *molData, unsigned long long location);
 	void clear();
 };
 
@@ -294,7 +295,7 @@ struct GeoKDPageNode
 	unsigned short splitVal; // value we are splitting on
 	SplitType splitType:8; //how we are splitting, nosplit means we are a leaf
 	//some extra space here if we can think of a use for it
-	unsigned long splitData; //position within pointData where the split is
+	unsigned long long splitData; //position within pointData where the split is
 
 	GeoKDPageNode(): splitVal(0), splitType(NoSplit), splitData(0)
 	{
@@ -309,7 +310,7 @@ struct GeoKDPageNode
 struct GeoKDPage
 {
 	GeoKDPageNode nodes[SPLITS_PER_GEOPAGE]; //index 0 is unused and can be overloaded
-	unsigned long nextPages[SPLITS_PER_GEOPAGE];
+	unsigned long long nextPages[SPLITS_PER_GEOPAGE];
 
 	GeoKDPage()
 	{
@@ -367,7 +368,7 @@ private:
 	void doSplitInPage(unsigned pharma, FILE *geoFile, GeoKDPage& page, unsigned pos, ThreePointData *start,
 			ThreePointData *end, ThreePointData *begin, unsigned depth);
 
-	unsigned long doSplitNewPage(unsigned pharma, FILE *geoFile, ThreePointData *start, ThreePointData *end, ThreePointData *begin, unsigned depth);
+	unsigned long long doSplitNewPage(unsigned pharma, FILE *geoFile, ThreePointData *start, ThreePointData *end, ThreePointData *begin, unsigned depth);
 
 	void incrementBinCnt(const ThreePointData& t, unsigned pclass);
 	void createIJKSpatialIndex(int p);
@@ -380,7 +381,7 @@ private:
 
 	void writeMIDs();
 
-	unsigned long stats[LastStat];
+	unsigned long long stats[LastStat];
 
 	const Pharmas& pharmas;
 	TripleIndexer tindex;
@@ -413,7 +414,7 @@ public:
 
 		//amount of physical mem
 #if defined(_SC_PHYS_PAGES)
-		unsigned long memsz = sysconf (_SC_PHYS_PAGES) * sysconf (_SC_PAGESIZE);
+		unsigned long long memsz = sysconf (_SC_PHYS_PAGES) * sysconf (_SC_PAGESIZE);
 		//allow 2/3 to be used to cache pointdatas
 		pdatasFitInMemory = 2*memsz/sizeof(ThreePointData)/3;
 #else
@@ -451,7 +452,7 @@ public:
 	//add all the conformations from infile into the database
 	void addMolsToDatabase(istream& infile,
 			OpenBabel::OBFormat *format, unsigned start, unsigned stride,
-			unsigned long readBytes, unsigned long lastByte);
+			unsigned long long readBytes, unsigned long long lastByte);
 	//create the spatial index
 	//requirs pointdata to have been filled out
 	void createSpatialIndex();
@@ -492,7 +493,7 @@ struct QueryInfo
 //interface to an anchor oriented database - search only
 class PharmerDatabaseSearcher
 {
-	typedef pair<unsigned long, unsigned long> StartEnd;
+	typedef pair<unsigned long long, unsigned long long> StartEnd;
 
 	Pharmas pharmas;
 	TripleIndexer tindex;
@@ -505,7 +506,7 @@ class PharmerDatabaseSearcher
 	MMappedRegion<GeoKDPage> * geoDataArrays;
 	MMappedRegion<unsigned> midList;
 
-	MMappedRegion< pair<unsigned long, unsigned long> > sminaIndex; //maps moldata location to sminadata
+	MMappedRegion< pair<unsigned long long, unsigned long long> > sminaIndex; //maps moldata location to sminadata
 	MMappedRegion<char> sminaData;
 
 	unsigned goodChunkSize;
@@ -514,14 +515,14 @@ class PharmerDatabaseSearcher
 
 	MMappedRegion<unsigned> binnedCnts;
 
-	unsigned long stats[LastStat];
+	unsigned long long stats[LastStat];
 	bool valid;
 
 	void queryProcessPoints(QueryInfo& t,
-				unsigned long startLoc, unsigned long endLoc);
+				unsigned long long startLoc, unsigned long long endLoc);
 	void queryIndex(QueryInfo& t, const GeoKDPage *page,
-			unsigned pos, unsigned long startLoc,
-			unsigned long endLoc);
+			unsigned pos, unsigned long long startLoc,
+			unsigned long long endLoc);
 
 	unsigned getBinCnt(unsigned pclass, unsigned i, unsigned j, unsigned k);
 
@@ -550,7 +551,7 @@ public:
 	{
 		return stats[NumMols];
 	}
-	unsigned long numConformations() const
+	unsigned long long numConformations() const
 	{
 		return stats[NumConfs];
 	}
@@ -573,18 +574,18 @@ public:
 	void generateTripletMatches(const vector<vector<QueryTriplet> >& triplets, TripletMatches& Q, bool& stopEarly);
 
 	//get mol data, a single conformation, at location
-	bool getMolData(unsigned long location, MolData& mdata, PMolReader& reader)
+	bool getMolData(unsigned long long location, MolData& mdata, PMolReader& reader)
 	{
 		return mdata.read(molData.begin(), location, reader);
 	}
 
 	//get mol info, don't parse in mol
-	void getMolData(unsigned long location, MolData& mdata)
+	void getMolData(unsigned long long location, MolData& mdata)
 	{
 		mdata.readDataOnly(molData.begin(), location);
 	}
 
-	void getSminaData(unsigned long location, ostream& out);
+	void getSminaData(unsigned long long location, ostream& out);
 
 
 	const Pharmas& getPharmas() const { return pharmas; }

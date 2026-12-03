@@ -27,11 +27,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "pharmarec.h"
 #include "TripletFingerprint.h"
 #include "SimpleFingers.h"
+#include <stdint.h>
 
 #ifndef THREEPOINTDATA_H_
 #define THREEPOINTDATA_H_
 
-typedef unsigned long uint128_t __attribute__((mode(TI)));
+typedef unsigned __int128 uint128_t;
 
 
 //at most 2^24 (16.7 million) mols per a database
@@ -47,39 +48,39 @@ typedef unsigned long uint128_t __attribute__((mode(TI)));
 // a struct representing a single 3 point pharmacophore
 struct ThreePointData
 {
-	unsigned long molPos: TPD_MOLDATA_BITS; //location within moldata, each unique mol starts such that upper MOLID bits are the mol's id
+	uint64_t molPos: TPD_MOLDATA_BITS; //location within moldata, each unique mol starts such that upper MOLID bits are the mol's id
 
 	//index of each pharmapoints, for correspondence
-	unsigned i1: TPD_INDEX_BITS;
-	unsigned i2: TPD_INDEX_BITS;
-	unsigned i3: TPD_INDEX_BITS;
+	unsigned long long i1: TPD_INDEX_BITS;
+	unsigned long long i2: TPD_INDEX_BITS;
+	unsigned long long i3: TPD_INDEX_BITS;
 //64 bits
 	//lengths of the pharmacophore triangle sides
-	unsigned l1: TPD_LENGTH_BITS;
-	unsigned l2: TPD_LENGTH_BITS;
-	unsigned l3: TPD_LENGTH_BITS;
+	unsigned long long l1: TPD_LENGTH_BITS;
+	unsigned long long l2: TPD_LENGTH_BITS;
+	unsigned long long l3: TPD_LENGTH_BITS;
 //112 bits
 	//actual spatial coordinates of mol, reduced
 	//we store the cartesian coordinates of the first point, and then
 	//spherical coordinates for the other two points relative to the first
 	//we could get away with one less angle, but I am concerned about lose of precision
 	//and computational overhead
-	signed x: TPD_COORD_BITS;
-	signed y: TPD_COORD_BITS;
-	signed z: TPD_COORD_BITS;
+	signed long long x: TPD_COORD_BITS;
+	signed long long y: TPD_COORD_BITS;
+	signed long long z: TPD_COORD_BITS;
 //160 bits
-	unsigned theta2: TPD_ANGLE_BITS;
-	unsigned phi2: TPD_ANGLE_BITS;
-	unsigned theta3: TPD_ANGLE_BITS;
-	unsigned phi3: TPD_ANGLE_BITS;
+	unsigned long long theta2: TPD_ANGLE_BITS;
+	unsigned long long phi2: TPD_ANGLE_BITS;
+	unsigned long long theta3: TPD_ANGLE_BITS;
+	unsigned long long phi3: TPD_ANGLE_BITS;
 //224 bits
-	unsigned extra1: EXTRA_BITS;
-	unsigned extra2: EXTRA_BITS;
-	unsigned extra3: EXTRA_BITS;
+	unsigned long long extra1: EXTRA_BITS;
+	unsigned long long extra2: EXTRA_BITS;
+	unsigned long long extra3: EXTRA_BITS;
 //242 bits
-	unsigned weight: WEIGHT_BITS;
+	unsigned long long weight: WEIGHT_BITS;
 //252 bits
-	unsigned nrot: ROTATABLE_BITS; //number of rotatable bounds
+	unsigned long long nrot: ROTATABLE_BITS; //number of rotatable bounds
 //256 bits
 	TripletFingerprint fingerprint;
 //512 bits - 64 bytes per triplet
@@ -111,7 +112,9 @@ struct ThreePointData
 	signed z3() const { return round((z) + (l3) * cos(unreduceAngle(phi3))); }
 
 	unsigned molID() const { return molPos >> (TPD_MOLDATA_BITS-TPD_MOLID_BITS); }
-};
+} __attribute__((packed));
+
+typedef char ThreePointData_must_remain_64_bytes[(sizeof(ThreePointData) == 64) ? 1 : -1];
 
 
 

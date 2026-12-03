@@ -63,7 +63,7 @@ public:
 	//return a grid point (0..32)
 	unsigned pointToGrid(double x, double y, double z);
 	//return a mask of all grid points within angle of pt
-	unsigned long searchMask(unsigned pt, double angle);
+	unsigned long long searchMask(unsigned pt, double angle);
 
 	SphereGrid()
 	{

@@ -27,14 +27,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 #include "tripletmatching.h"
 
-unsigned long const TripletMatchHash::prime_list[] =
+unsigned long long const TripletMatchHash::prime_list[] =
 { 53ul, 97ul, 193ul, 389ul, 769ul, 1543ul, 3079ul, 6151ul, 12289ul, 24593ul,
 		49157ul, 98317ul, 196613ul, 393241ul, 786433ul, 1572869ul, 3145739ul,
 		6291469ul, 12582917ul, 25165843ul, 50331653ul, 100663319ul,
 		201326611ul, 402653189ul, 805306457ul, 1610612741ul, 3221225473ul,
 		4294967291ul };
 const unsigned TripletMatchHash::endPrimeIndex =
-		sizeof(TripletMatchHash::prime_list) / sizeof(unsigned long);
+		sizeof(TripletMatchHash::prime_list) / sizeof(unsigned long long);
 
 TripletMatchAllocator::TripletMatchAllocator(unsigned qsz) :
 	qsize(qsz), PMsize(8 * (((sizeof(TripletMatch) + qsz
@@ -68,7 +68,7 @@ TripletMatchInfoArray* TripletMatchAllocator::newTripletMatchInfoArray(unsigned 
 void TripletMatchHash::grow()
 {
 	TripletMatch **oldtable = table;
-	unsigned long oldtable_size = table_size;
+	unsigned long long oldtable_size = table_size;
 	prime_index+=2;
 	if(prime_index >= endPrimeIndex)
 		table_size = table_size*2+1; //off the end
@@ -79,12 +79,12 @@ void TripletMatchHash::grow()
 	memset(table, 0, sizeof(TripletMatch*)*table_size);
 
 	//rehash the old table
-	for(unsigned long i = 0; i < oldtable_size; i++)
+	for(unsigned long long i = 0; i < oldtable_size; i++)
 	{
 		if(oldtable[i] != NULL)
 		{
 			TripletMatch *m = oldtable[i];
-			unsigned long pos = getPos(m->id);
+			unsigned long long pos = getPos(m->id);
 			table[pos] = m;
 		}
 	}

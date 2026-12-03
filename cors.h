@@ -103,7 +103,7 @@ public:
 //to properly reserve mem for the inline correspondence
 struct CorrespondenceResult
 {
-	unsigned long location; //incorporates db
+	unsigned long long location; //incorporates db
 	RMSDResult rmsd; //weighted by radii
 	float val; //unweighted rmsd val of weighted orientation
 	float weight;
