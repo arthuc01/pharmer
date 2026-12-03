@@ -181,6 +181,40 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(row.split(",")[1]),
                                              0.00046565995, abs_tol=1e-5))
 
+    def test_malformed_query_and_corrupted_database_errors(self):
+        source = FIXTURES / "phenol.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer damaged data ") as tmp:
+            work = Path(tmp)
+            database = work / "valid database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+
+            malformed = work / "malformed.json"
+            malformed.write_text('{"points": [', encoding="utf-8")
+            invalid_query = subprocess.run(
+                [executable(), "dbsearch", "-dbdir", str(database), "-in", str(malformed)],
+                capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(invalid_query.returncode, 0)
+
+            corruptions = (
+                ("metadata", Path("w0") / "info", "Invalid or truncated database metadata"),
+                ("bin counts", Path("w0") / "binCnts", "Missing or invalid binned counts"),
+                ("point data", Path("w0") / next(database.glob("w0/pointData_*")).name,
+                 "Invalid point data file"),
+                ("spatial", Path("w0") / next(database.glob("w0/geoData_*")).name,
+                 "Invalid spatial index file"),
+            )
+            for name, relative_file, message in corruptions:
+                damaged = work / f"damaged {name} database"
+                shutil.copytree(database, damaged)
+                target = damaged / relative_file
+                target.write_bytes(target.read_bytes()[:-1])
+                result = subprocess.run(
+                    [executable(), "dbsearch", "-dbdir", str(damaged),
+                     "-in", str(FIXTURES / "phenol_query.json")],
+                    capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

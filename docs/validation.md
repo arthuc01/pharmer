@@ -57,6 +57,12 @@ the first conformer returns both conformations with distinct internal data
 locations and RMSD `0.00046565995` (absolute tolerance `1e-5`). The native CLI
 does not expose a stable conformer ordinal in its result row.
 
+Malformed JSON and truncated metadata, length-bin, point-data, and spatial
+index files are also exercised. The loader now rejects these structural
+truncations with an error instead of aborting. The native database format has
+no magic or schema-version field, so this does not establish general
+corruption detection or cross-build compatibility.
+
 These are still small generated cases, not a complete equivalence claim. The
 test databases are created and searched within each platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a
@@ -85,7 +91,7 @@ Still required before a stable release:
   hydrophobic, and directional points across a chemically diverse fixture set.
 - Multiple conformers, repeated same-type points, and transformed structures.
 - Positive and negative queries, tolerance boundaries, and RMSD ranking.
-- Database completeness, malformed and corrupted databases, and version checks.
+- Database completeness, content-level corruption, and version checks.
 - Single/multithreaded consistency across repeated runs and larger fixtures.
 - Clean Windows ZIP extraction and execution independent of developer paths.
 

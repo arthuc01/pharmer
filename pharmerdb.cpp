@@ -841,13 +841,17 @@ void PharmerDatabaseSearcher::initializeDatabases()
 	//info - and read it in
 	filesystem::path ipath = dbpath;
 	ipath /= "info";
-	info = pharmerFopen(ipath, "rb");
-	assert(info);
-	int read = fread(&stats, sizeof(stats), 1, info);
-	if (read != 1)
+	if (!filesystem::exists(ipath)
+			|| filesystem::file_size(ipath) != sizeof(stats))
 	{
-		cerr << ipath.string() << "\n";
-		abort();
+		cerr << "Invalid or truncated database metadata: " << ipath.string() << "\n";
+		return;
+	}
+	info = pharmerFopen(ipath, "rb");
+	if (!info || fread(&stats, sizeof(stats), 1, info) != 1)
+	{
+		cerr << "Could not read database metadata: " << ipath.string() << "\n";
+		return;
 	}
 
 	//pharmas
@@ -860,18 +864,35 @@ void PharmerDatabaseSearcher::initializeDatabases()
 	}
 
 	tindex.set(pharmas.size());
+	if (stats[NumMols] > stats[NumConfs])
+	{
+		cerr << "Invalid molecule/conformation counts in database metadata.\n";
+		return;
+	}
 
 	//moldata
 	filesystem::path mdpath = dbpath;
 	mdpath /= "molData";
+	if (!filesystem::exists(mdpath) || filesystem::file_size(mdpath) == 0)
+	{
+		cerr << "Missing or empty molecule data: " << mdpath.string() << "\n";
+		return;
+	}
 	molData.map(mdpath, true, true);
 
 	//smina index and data - do not need to exist
 	filesystem::path smIndex = dbpath / "sminaIndex";
 	if(filesystem::exists(smIndex))
 	{
-		sminaIndex.map(smIndex, true, true);
 		filesystem::path smData = dbpath / "sminaData";
+		if (!filesystem::exists(smData)
+				|| filesystem::file_size(smIndex)
+						% sizeof(pair<unsigned long long, unsigned long long>) != 0)
+		{
+			cerr << "Invalid optional smina data files in database.\n";
+			return;
+		}
+		sminaIndex.map(smIndex, true, true);
 		sminaData.map(smData, true, true);
 	}
 
@@ -879,16 +900,26 @@ void PharmerDatabaseSearcher::initializeDatabases()
 	filesystem::path mpath = dbpath;
 	mpath /= "mids";
 	if(filesystem::exists(mpath)) //back-wards compat
+	{
+		if (filesystem::file_size(mpath) % sizeof(unsigned) != 0)
+		{
+			cerr << "Invalid molecule ID index: " << mpath.string() << "\n";
+			return;
+		}
 		midList.map(mpath, true, true,true);
+	}
 
 	//length histogram
 	filesystem::path binpath = dbpath / "binCnts";
-		binnedCnts.map(binpath,true,false);
-	if(binnedCnts.length() == 0)
+	unsigned long long expectedBinBytes = static_cast<unsigned long long>(tindex.size())
+			* LENGTH_BINS * LENGTH_BINS * LENGTH_BINS * sizeof(unsigned);
+	if (!filesystem::exists(binpath)
+			|| filesystem::file_size(binpath) != expectedBinBytes)
 	{
-		cerr << "Missing binnedCnts " << binpath << "\n";
+		cerr << "Missing or invalid binned counts: " << binpath.string() << "\n";
 		return;
 	}
+	binnedCnts.map(binpath,true,false);
 	//pointData
 	unsigned n = tindex.size();
 	tripletDataArrays = new MMappedRegion<ThreePointData> [n];
@@ -897,7 +928,15 @@ void PharmerDatabaseSearcher::initializeDatabases()
 		string pname = string("pointData_") + lexical_cast<string> (i);
 		filesystem::path pdpath = dbpath / pname;
 		if(filesystem::exists(pdpath))
+		{
+			if (filesystem::file_size(pdpath) == 0
+					|| filesystem::file_size(pdpath) % sizeof(ThreePointData) != 0)
+			{
+				cerr << "Invalid point data file: " << pdpath.string() << "\n";
+				return;
+			}
 			tripletDataArrays[i].map(pdpath, true, true);
+		}
 	}
 
 	//geoData
@@ -907,7 +946,15 @@ void PharmerDatabaseSearcher::initializeDatabases()
 		string gname = string("geoData_") + lexical_cast<string> (i);
 		filesystem::path gpath = dbpath / gname;
 		if(filesystem::exists(gpath))
+		{
+			if (filesystem::file_size(gpath) == 0
+					|| filesystem::file_size(gpath) % sizeof(GeoKDPage) != 0)
+			{
+				cerr << "Invalid spatial index file: " << gpath.string() << "\n";
+				return;
+			}
 			geoDataArrays[i].map(gpath, true, true);
+		}
 	}
 
 	valid = true;

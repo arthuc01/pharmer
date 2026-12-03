@@ -531,7 +531,8 @@ class PharmerDatabaseSearcher
 	unsigned matchedCnt;
 public:
 	PharmerDatabaseSearcher(const boost::filesystem::path& dbp) :
-		dbpath(dbp), info(NULL),  valid(false), emptyCnt(0), processCnt(0), matchedCnt(0)
+		dbpath(dbp), info(NULL), tripletDataArrays(NULL), geoDataArrays(NULL),
+			valid(false), emptyCnt(0), processCnt(0), matchedCnt(0)
 	{
 		goodChunkSize = 100000; //what's life without a little magic (numbers)? - should probably be related to cache size
 		memset(&stats, 0, sizeof(stats));
@@ -544,6 +545,7 @@ public:
 	{
 		if(tripletDataArrays != NULL) delete [] tripletDataArrays;
 		if(geoDataArrays != NULL) delete [] geoDataArrays;
+		if(info != NULL) fclose(info);
 	}
 
 	//return number in database
