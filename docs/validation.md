@@ -10,7 +10,8 @@ system directory. The extracted directory contained spaces; the test ran from
 outside it and used an input SDF path with a non-ASCII character. The package
 smoke test creates a query from the included phenol SDF, builds a database,
 searches it, checks result identity and RMSD, and exports SDF. The Python test
-also constructs and reloads a JSON query and inspects CLI help.
+also constructs and reloads a JSON query, inspects CLI help, and verifies that
+subprocess timeouts and native failure diagnostics preserve captured output.
 
 Expected observed result for the phenol query:
 
