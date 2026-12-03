@@ -68,6 +68,7 @@ class Pharmacophore:
     def validate(self) -> None:
         if len(self.points) < 3:
             raise ValueError("Pharmer requires at least three pharmacophore points")
+        usable_points = 0
         for i, point in enumerate(self.points):
             if not isinstance(point, dict):
                 raise ValueError(f"point {i} must be an object")
@@ -80,8 +81,49 @@ class Pharmacophore:
             radius = point.get("radius", 0.1)
             if isinstance(radius, bool) or not isinstance(radius, (int, float)) or not math.isfinite(radius) or radius <= 0:
                 raise ValueError(f"point {i} radius must be finite and greater than zero")
-            if "size" in point and (not isinstance(point["size"], int) or point["size"] < 0):
+            if "size" in point and (isinstance(point["size"], bool)
+                                     or not isinstance(point["size"], int)
+                                     or point["size"] < 0):
                 raise ValueError(f"point {i} size must be a non-negative integer")
+            for bound in ("minsize", "maxsize"):
+                if bound in point and (isinstance(point[bound], bool)
+                                       or not isinstance(point[bound], int)
+                                       or point[bound] < 0):
+                    raise ValueError(f"point {i} {bound} must be a non-negative integer")
+            if ("minsize" in point and "maxsize" in point
+                    and point["minsize"] > point["maxsize"]):
+                raise ValueError(f"point {i} minsize cannot exceed maxsize")
+            for boolean_field in ("enabled", "vector_on"):
+                if boolean_field in point and not isinstance(point[boolean_field], bool):
+                    raise ValueError(f"point {i} {boolean_field} must be a boolean")
+            requirement = point.get("requirement", "required")
+            if requirement != "required":
+                raise ValueError(
+                    "this wrapper supports required points only; the native JSON reader "
+                    "does not reliably restore optional/not-present requirements")
+            if (point.get("enabled", True)
+                    and point["name"] != "ExclusionSphere"):
+                usable_points += 1
+            for key in ("vector", "svector"):
+                if key not in point:
+                    continue
+                vectors = point[key]
+                if key == "vector":
+                    if not isinstance(vectors, list):
+                        raise ValueError(f"point {i} vector must be an array")
+                else:
+                    vectors = [vectors]
+                for vector_index, vector in enumerate(vectors):
+                    if not isinstance(vector, dict):
+                        raise ValueError(f"point {i} {key}[{vector_index}] must be an object")
+                    for axis in ("x", "y", "z"):
+                        value = vector.get(axis)
+                        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                                or not math.isfinite(value)):
+                            raise ValueError(
+                                f"point {i} {key}[{vector_index}] requires finite numeric {axis}")
+        if usable_points < 3:
+            raise ValueError("Pharmer requires at least three enabled feature points")
 
     @classmethod
     def load(cls, path: Union[str, os.PathLike[str]]) -> "Pharmacophore":

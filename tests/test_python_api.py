@@ -50,6 +50,27 @@ class PythonApiTests(unittest.TestCase):
             self.assertEqual(loaded.points[0]["vector"][0]["x"], 1)
         with self.assertRaises(ValueError):
             Pharmacophore().validate()
+        invalid_vector = Pharmacophore([
+            {"name": "Aromatic", "x": 0, "y": 0, "z": 0, "vector": [{"x": 1}]},
+            {"name": "Aromatic", "x": 1, "y": 0, "z": 0},
+            {"name": "Aromatic", "x": 0, "y": 1, "z": 0},
+        ])
+        with self.assertRaisesRegex(ValueError, "finite numeric y"):
+            invalid_vector.validate()
+        unsupported_requirement = Pharmacophore([
+            {"name": "Aromatic", "x": 0, "y": 0, "z": 0, "requirement": "optional"},
+            {"name": "Aromatic", "x": 1, "y": 0, "z": 0},
+            {"name": "Aromatic", "x": 0, "y": 1, "z": 0},
+        ])
+        with self.assertRaisesRegex(ValueError, "required points only"):
+            unsupported_requirement.validate()
+        too_few_enabled = Pharmacophore([
+            {"name": "Aromatic", "x": 0, "y": 0, "z": 0},
+            {"name": "Aromatic", "x": 1, "y": 0, "z": 0, "enabled": False},
+            {"name": "ExclusionSphere", "x": 0, "y": 1, "z": 0, "radius": 1.0},
+        ])
+        with self.assertRaisesRegex(ValueError, "three enabled feature points"):
+            too_few_enabled.validate()
 
     def test_capability_detection(self):
         capabilities = Pharmer().capabilities()

@@ -38,13 +38,16 @@ specification. The native JSON parser skips names it does not recognize.
 required by this wrapper; native defaults are radius `0.1` and size `1`.
 Default perceived radii are 1.1 for Aromatic, 0.5 for HydrogenDonor and
 HydrogenAcceptor, 0.75 for PositiveIon and NegativeIon, and 1.0 for
-Hydrophobic. These are perception defaults, not mandatory query radii.
+Hydrophobic. These are perception defaults, not mandatory query radii. The
+wrapper validates finite vector components, size bounds, enabled feature
+count, and positive radii before saving or searching.
 
 Directional vectors are supplied by generated features or by the caller.
 `vector_on: false` disables vectors in native JSON. Pharmer's JSON
 `requirement` reader has a source-level key inconsistency; the Python API does
-not claim support for optional/not-present feature semantics. Generated
-queries should be preserved if they contain directional information.
+not claim support for optional/not-present feature semantics and rejects those
+requirements instead of passing them through. Generated queries should be
+preserved if they contain directional information.
 
 ## Methods
 
