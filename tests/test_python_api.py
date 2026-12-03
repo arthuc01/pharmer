@@ -33,6 +33,9 @@ class PythonApiTests(unittest.TestCase):
             self.assertEqual(hits[0].molecule_id, 0)
             self.assertTrue(math.isclose(hits[0].rmsd, 0.00042719606, abs_tol=1e-8))
             self.assertIn("> <rmsd>", exported.read_text(encoding="utf-8"))
+            csv_path = work / "hits.csv"
+            self.assertEqual(len(engine.search(database, query, export=csv_path)), 1)
+            self.assertIn("molecule_id", csv_path.read_text(encoding="utf-8"))
 
     def test_query_construction_and_validation(self):
         query = Pharmacophore()

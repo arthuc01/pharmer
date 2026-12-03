@@ -55,7 +55,8 @@ queries should be preserved if they contain directional information.
 - `search(database, query, threads=1, max_rmsd=None, sort_by_rmsd=True,
   export=None)` invokes `dbsearch` and returns `SearchHit` values. `query` may
   be a `Pharmacophore` object or a supported query file. `export` may be an
-  `.sdf`, `.txt`, or `.gz` output path supported by the native CLI.
+  `.sdf`, `.txt`, or `.gz` output path supported by the native CLI. `.csv`
+  writes a header and structured result columns with Python's CSV writer.
 
 `SearchHit` has `rank`, `rmsd`, `molecular_weight`, `rotatable_bonds`,
 `molecule_name`, `molecule_id`, and `conformer_location`. `molecule_id` is

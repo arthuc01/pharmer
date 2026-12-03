@@ -97,12 +97,12 @@ The repository now contains a redistributable phenol SDF fixture, generated quer
 
 ## Initial build and validation status
 
-The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass the current one-molecule phenol CLI and Python integration cases. Windows runtime dependency closure, a clean extracted ZIP test, broad scientific validation, and performance measurement remain outstanding.
+The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass the current one-molecule phenol CLI and Python integration cases. A local Windows ZIP with DLL closure and runtime data passed a smoke test from an extracted directory with restricted `PATH`. GitHub runner validation, broader scientific validation, and performance measurement remain outstanding.
 
 ## Recommended porting order
 
 1. Expand the pinned Linux and native Windows regression fixtures across perception, conformers, query semantics, and error cases.
-2. Run the pinned Windows dependency recipe in CI and create a dependency-closed ZIP; validate extraction, Unicode paths, and execution on a clean runner.
+2. Run the pinned Windows dependency recipe in CI and validate its dependency-closed ZIP on a clean runner, including extraction paths and Unicode input files.
 3. Add database version/corruption checks and document platform-specific database generation requirements.
 4. Finish package/user documentation and third-party redistribution notices.
 5. Add licensed real-library benchmarks and publish measurements only after correctness coverage is adequate.

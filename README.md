@@ -5,8 +5,9 @@ preserves the original C++ search implementation and adds a native Windows
 port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. Linux and native Windows
-have passed a small phenol fixture regression. The portable Windows ZIP and
-broader scientific validation are not complete.
+have passed a small phenol fixture regression. A portable Windows ZIP builds
+and passes a local isolated-path smoke test; clean GitHub runner validation
+and broader scientific validation remain incomplete.
 
 Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
 Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*
@@ -50,12 +51,11 @@ molecules in the database. For externally derived pharmacophores, see the
 
 ## Build and run
 
-- [Native Windows quickstart](docs/windows_quickstart.md) (portable ZIP is
-  still under development).
+- [Native Windows quickstart](docs/windows_quickstart.md) (CI artifact
+  validation is pending).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Development plan](docs/development_plan.md).
 
-Builds and tests use development dependencies. End users will not need Docker,
-WSL, Conda, a compiler, or administrator privileges once the portable Windows
-ZIP is complete.
+Builds and tests use development dependencies. End users of the Windows ZIP
+will not need Docker, WSL, Conda, a compiler, or administrator privileges.

@@ -16,5 +16,7 @@ development work and do not imply a usable release.
 - Added initial standard-library Python API and CLI/Python integration tests.
 - Added audit, build, Windows quickstart, Python API, validation, benchmark,
   pharmacophore format, and development plan documentation.
-- Portable Windows ZIP, broad scientific validation, and performance results
-  remain incomplete.
+- Added a Windows ZIP packager that bundles non-system DLLs, Open Babel runtime
+  data, source trees, and licence texts. The local archive passed an isolated
+  PATH smoke test; clean GitHub runner validation, broad scientific validation,
+  and performance results remain incomplete.

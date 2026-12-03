@@ -4,9 +4,13 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. Each test creates a query from the included phenol SDF, builds a
-database, searches it, checks result identity and RMSD, and exports SDF. The
-Python test also constructs and reloads a JSON query and inspects CLI help.
+on 2026-12-03. A locally assembled 20,413,660-byte Windows ZIP also passed the
+extracted-package smoke test with `PATH` restricted to the bundle and Windows
+system directory. The extracted directory contained spaces; the test ran from
+outside it and used an input SDF path with a non-ASCII character. The package
+smoke test creates a query from the included phenol SDF, builds a database,
+searches it, checks result identity and RMSD, and exports SDF. The Python test
+also constructs and reloads a JSON query and inspects CLI help.
 
 Expected observed result for the phenol query:
 
@@ -23,6 +27,12 @@ This is a single positive case, not a complete equivalence claim. The test
 database is created and searched within the same platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a
 database between platforms or compiler/dependency builds.
+
+The Windows package directory itself must use ASCII characters. Open Babel
+2.4.1's Windows plugin/data lookup uses narrow path handling and fails when
+the extracted package root contains non-ASCII characters. The packaged Python
+wrapper detects this and reports a clear error. Non-ASCII input file paths
+work from an ASCII package path.
 
 ## Why binary mode matters
 

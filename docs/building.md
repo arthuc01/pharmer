@@ -26,9 +26,9 @@ support are optional and disabled by default.
 A native Windows x86-64 MinGW-w64/UCRT build against Open Babel 2.4.1 has been
 demonstrated locally. Open Babel 3 is incompatible with Pharmer's original
 API and must not be used. The local dependency was built from the pinned
-Open Babel source commit with compatibility-only changes for modern GCC and
-MinGW; its reproducible CI recipe and self-contained ZIP are still in
-progress. The successful local build is not an end-user installation recipe.
+Open Babel source commit and Eigen 3.4.0 commit with compatibility-only
+changes for modern GCC and MinGW. A CI recipe and ZIP packager now exist; their GitHub runner execution
+is pending. The successful local build is not an end-user installation recipe.
 
 Relevant CMake settings for that build were:
 

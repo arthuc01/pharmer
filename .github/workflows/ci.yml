@@ -69,3 +69,31 @@ jobs:
         run: cmake --build build-win --parallel 2
       - name: Run Windows regression
         run: ctest --test-dir build-win --output-on-failure
+      - name: Assemble portable Windows ZIP
+        run: |
+          python scripts/package_windows.py \
+            --source "$PWD" \
+            --executable "$PWD/build-win/pharmer.exe" \
+            --openbabel-prefix "$PWD/build/deps/openbabel-2.4.1" \
+            --openbabel-source "$PWD/build/deps/openbabel-2.4.1-src" \
+            --eigen-source "$PWD/build/deps/eigen-3.4.0" \
+            --compiler-bin "$MINGW_PREFIX/bin" \
+            --output "$PWD/build-win/package" \
+            --zip "$PWD/build-win/pharmerportable-windows-x86_64.zip"
+      - name: Test extracted ZIP with isolated PATH
+        run: |
+          extract_dir="$(mktemp -d)/Pharmer portable package"
+          mkdir -p "$extract_dir"
+          python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' \
+            build-win/pharmerportable-windows-x86_64.zip "$extract_dir"
+          export PYTHONPATH="$extract_dir/python"
+          export PHARMER_EXECUTABLE="$extract_dir/bin/pharmer.exe"
+          work_dir="$(mktemp -d)/outside working directory"
+          mkdir -p "$work_dir"
+          cd "$work_dir"
+          python "$GITHUB_WORKSPACE/tests/test_portable_package.py"
+          python "$GITHUB_WORKSPACE/tests/test_python_api.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pharmerportable-windows-x86_64
+          path: build-win/pharmerportable-windows-x86_64.zip

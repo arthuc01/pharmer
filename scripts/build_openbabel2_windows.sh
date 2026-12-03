@@ -12,7 +12,10 @@ git init "${source_dir}"
 git -C "${source_dir}" remote add origin https://github.com/openbabel/openbabel.git
 git -C "${source_dir}" fetch --depth 1 origin 701f6049c483b1349118c2ff736a7f609a84dedd
 git -C "${source_dir}" checkout --detach FETCH_HEAD
-git clone --depth 1 --branch 3.4.0 https://gitlab.com/libeigen/eigen.git "${eigen_dir}"
+git init "${eigen_dir}"
+git -C "${eigen_dir}" remote add origin https://gitlab.com/libeigen/eigen.git
+git -C "${eigen_dir}" fetch --depth 1 origin 3147391d946bb4b6c68edd901f2add6ac1f31f8c
+git -C "${eigen_dir}" checkout --detach FETCH_HEAD
 
 # Compatibility-only edits for modern CMake/GCC and MinGW are checked against
 # the exact pinned source before being applied.

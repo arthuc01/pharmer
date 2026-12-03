@@ -12,11 +12,11 @@ Port original Pharmer to native Windows while retaining Linux support, scientifi
 | Linux reference build | Passing initial fixture | Docker toolchain pins Ubuntu image digest and apt snapshot, Open Babel 2.4.1 and JsonCpp 1.7.4 commits. Linux CLI and Python API tests pass. |
 | Native Windows port | Passing initial fixture | MinGW-w64/UCRT64 build against Open Babel 2.4.1 built and ran locally. Windows CLI and Python API tests pass, including a path with spaces/non-ASCII characters. |
 | Database behavior | Initial cross-platform check | Linux and Windows each return phenol molecule ID 0 and RMSD `0.00042719606`. Binary database writes now use binary file modes. Raw database page layouts differ; cross-platform database reuse is unsupported. |
-| Python API | Initial implementation | `pharmer/__init__.py` uses only Python standard library; generation, database creation, query construction/loading, search parsing, errors, timeouts, and SDF export are covered by integration tests. Add packaging/install workflow and complete API guide. |
-| CI / portable package | Incomplete | Linux Actions job uses pinned reference image. Windows Actions still needs a pinned Open Babel 2 build and dependency-closed ZIP test. Do not distribute a release yet. |
+| Python API | Initial implementation | `pharmer/__init__.py` uses only Python standard library; generation, database creation, query construction/loading, search parsing, errors, timeouts, CSV export, and SDF export are covered by integration tests. |
+| CI / portable package | Local package validated; Actions pending | Added pinned Open Babel 2.4.1 Windows dependency build, DLL closure packager, and extracted-ZIP test. A fresh 20,413,660-byte ZIP passes from an outside working directory with isolated PATH and Unicode input path. GitHub Actions has not run; no stable release. |
 | Scientific validation | Initial fixture only | Broader feature perception, conformers, boundary cases, query negatives, corruption, and threading consistency matrix remains. |
 | Benchmarks | Not started | Establish reproducible benchmark datasets and measurements only after broader correctness coverage. |
-| Documentation | In progress | Audit, build, format, validation, plan, README and API/quickstart drafts are being maintained; benchmark report and final licensing notices still need validation. |
+| Documentation | Draft complete | README, audit, build, Windows quickstart, Python API, pharmacophore format, validation, benchmarks, changelog, citation metadata, and third-party notices are present. Content still needs review against the expanded scientific validation matrix. |
 
 ## Development rules
 
@@ -29,7 +29,7 @@ Port original Pharmer to native Windows while retaining Linux support, scientifi
 ## Current limitations
 
 - Only a one-molecule phenol positive fixture has cross-platform scientific evidence.
-- Windows has only been tested on the development machine with Open Babel runtime files available; a self-contained extracted ZIP has not been tested.
-- Windows Actions now builds the pinned Open Babel 2.4.1 source with explicit compatibility patches; the workflow has not yet run on GitHub Actions.
+- The self-contained Windows ZIP passes locally with PATH restricted to the bundle plus the system directory, but Windows Actions has not run on a clean GitHub runner.
+- Windows Actions has a pinned Open Babel 2.4.1 source recipe with compatibility patches; the workflow has not yet run on GitHub Actions.
 - Database page formats vary between tested Linux and Windows builds. Generate and search a database on the same platform and software build.
 - No representative-library performance measurements exist yet.

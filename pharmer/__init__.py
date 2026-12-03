@@ -111,9 +111,9 @@ class Pharmer:
         candidate = executable or os.environ.get("PHARMER_EXECUTABLE")
         if candidate is None:
             package_root = Path(__file__).resolve().parent.parent
-            names = ("pharmer.exe", "pharmer")
-            for name in names:
-                bundled = package_root / "bin" / name
+            distribution_root = package_root.parent if package_root.name == "python" else package_root
+            for name in ("pharmer.exe", "pharmer"):
+                bundled = distribution_root / "bin" / name
                 if bundled.is_file():
                     candidate = bundled
                     break
@@ -122,7 +122,35 @@ class Pharmer:
         if candidate is None:
             raise FileNotFoundError("Could not find Pharmer; pass executable= or set PHARMER_EXECUTABLE")
         self.executable = str(candidate)
+        self._bundle_root = None
+        executable_path = Path(self.executable).resolve()
+        if executable_path.parent.name.lower() == "bin":
+            self._bundle_root = executable_path.parent.parent
+            if not str(self._bundle_root).isascii():
+                raise OSError(
+                    "Extract the Pharmer package to an ASCII-only path; Open Babel 2 cannot resolve its runtime data under a non-ASCII directory")
         self.timeout = timeout
+
+    def _environment(self) -> dict[str, str]:
+        environment = os.environ.copy()
+        if self._bundle_root is None:
+            return environment
+        binary_dir = self._bundle_root / "bin"
+        plugin_dir = self._bundle_root / "lib" / "openbabel" / "2.4.1"
+        data_dir = self._bundle_root / "share" / "openbabel" / "2.4.1"
+        environment["PATH"] = os.pathsep.join(
+            [str(binary_dir), str(plugin_dir), environment.get("PATH", "")])
+        if plugin_dir.is_dir():
+            # Open Babel 2 reads these variables through narrow CRT calls.
+            environment["BABEL_LIBDIR"] = str(plugin_dir)
+        if data_dir.is_dir():
+            environment["BABEL_DATADIR"] = str(data_dir)
+        return environment
+
+    def _path_arg(self, path: Union[str, os.PathLike[str]]) -> Union[str, os.PathLike[str]]:
+        if self._bundle_root is not None:
+            return Path(path).resolve()
+        return path
 
     def _run(self, args: Iterable[Union[str, os.PathLike[str]]], timeout: Optional[float] = None) -> subprocess.CompletedProcess[str]:
         try:
@@ -132,6 +160,8 @@ class Pharmer:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
+                env=self._environment(),
+                cwd=self._bundle_root,
                 timeout=self.timeout if timeout is None else timeout,
                 check=False,
             )
@@ -163,14 +193,16 @@ class Pharmer:
 
     def generate_pharmacophore(self, input_file: Union[str, os.PathLike[str]],
                                output: Union[str, os.PathLike[str]], timeout: Optional[float] = None) -> Pharmacophore:
-        self._run(["pharma", "-in", input_file, "-out", output], timeout)
+        self._run(["pharma", "-in", self._path_arg(input_file),
+                   "-out", self._path_arg(output)], timeout)
         return Pharmacophore.load(output)
 
     def create_database(self, input_file: Union[str, os.PathLike[str]],
                         database: Union[str, os.PathLike[str]], *, threads: int = 1,
                         timeout: Optional[float] = None) -> str:
         _positive_int(threads, "threads")
-        result = self._run(["dbcreate", "-dbdir", database, "-in", input_file,
+        result = self._run(["dbcreate", "-dbdir", self._path_arg(database),
+                            "-in", self._path_arg(input_file),
                             "-nthreads", str(threads)], timeout)
         return result.stdout
 
@@ -186,17 +218,31 @@ class Pharmer:
             if isinstance(query, Pharmacophore):
                 query_path = query.save(Path(temp_dir) / "query.json")
             else:
-                query_path = Path(query)
-            args: list[Union[str, os.PathLike[str]]] = ["dbsearch", "-dbdir", database,
-                "-in", query_path, "-nthreads", str(threads)]
+                query_path = self._path_arg(query)
+            args: list[Union[str, os.PathLike[str]]] = ["dbsearch", "-dbdir",
+                self._path_arg(database), "-in", query_path, "-nthreads", str(threads)]
             if sort_by_rmsd:
                 args.append("-sort-rmsd")
             if max_rmsd is not None:
                 args.extend(["-max-rmsd", str(max_rmsd)])
-            if export is not None:
-                args.extend(["-out", export])
+            export_path = Path(export) if export is not None else None
+            if export_path is not None and export_path.suffix.lower() not in (".csv", ".sdf", ".txt", ".gz"):
+                raise ValueError("export must use .csv, .sdf, .txt, or .gz")
+            if export_path is not None and export_path.suffix.lower() != ".csv":
+                args.extend(["-out", self._path_arg(export_path)])
             output = self._run(args, timeout).stdout
-        return _parse_hits(output)
+        hits = _parse_hits(output)
+        if export_path is not None and export_path.suffix.lower() == ".csv":
+            export_path.parent.mkdir(parents=True, exist_ok=True)
+            with export_path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(("rank", "rmsd", "molecular_weight", "rotatable_bonds",
+                                 "molecule_name", "molecule_id", "conformer_location"))
+                for hit in hits:
+                    writer.writerow((hit.rank, hit.rmsd, hit.molecular_weight,
+                                     hit.rotatable_bonds, hit.molecule_name,
+                                     hit.molecule_id, hit.conformer_location))
+        return hits
 
 
 def _positive_int(value: int, name: str) -> None:
