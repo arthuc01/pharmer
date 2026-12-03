@@ -17,3 +17,11 @@ pharmer pharma -in phenol.sdf -out phenol_query.json
 The fixture is included for software regression, not as a representative
 chemical benchmark. The structure and query are small, redistributable test
 data generated for this project.
+
+`feature_panel/` adds six small molecules from explicit SMILES strings. Their
+3D structures were generated with RDKit 2026.09.2 using ETKDGv3 (random seed
+1729), explicit hydrogens, and MMFF optimization. The source strings and
+generation script are included in `scripts/generate_feature_fixtures.py`.
+This panel exercises aromatic, hydrogen-bond donor/acceptor, positive-ion,
+negative-ion, and hydrophobic feature perception. It is a regression fixture,
+not a real-library benchmark.

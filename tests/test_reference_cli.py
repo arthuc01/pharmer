@@ -91,6 +91,73 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(re.search(r"> <rmsd>\s+([0-9.eE+-]+)", sdf).group(1)),
                                              EXPECTED_RMSD, rel_tol=0.0, abs_tol=1e-8))
 
+    def test_feature_panel_against_reference_hit_sets(self):
+        panel = [FIXTURES / "phenol.sdf"] + sorted(
+            (FIXTURES / "feature_panel").glob("*.sdf"))
+        expected = {
+            "phenol": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "Hydrophobic"},
+                       [(0, 0.00042583054), (1, 0.0025235347)]),
+            "acetaminophen": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "Hydrophobic"},
+                              [(1, 0.00028816977)]),
+            "adenine": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "PositiveIon", "Hydrophobic"}, []),
+            "benzoate": ({"Aromatic", "HydrogenAcceptor", "NegativeIon", "Hydrophobic"},
+                         [(3, 0.00055471977), (6, 0.0016099244)]),
+            "guanidinium": ({"HydrogenDonor", "PositiveIon"}, []),
+            "imidazole": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "PositiveIon", "Hydrophobic"},
+                          [(5, 0.00041305678), (2, 0.0049537383)]),
+            "p_aminobenzoate": ({"Aromatic", "HydrogenDonor", "HydrogenAcceptor", "NegativeIon", "Hydrophobic"}, []),
+        }
+        self.assertEqual(len(panel), 7)
+
+        with tempfile.TemporaryDirectory(prefix="pharmer feature panel ") as tmp:
+            work = Path(tmp)
+            library = work / "feature panel.sdf"
+            with library.open("wb") as merged:
+                for source in panel:
+                    merged.write(source.read_bytes())
+
+            database = work / "feature panel database"
+            created = run(executable(), "dbcreate", "-dbdir", database, "-in", library)
+            self.assertIn("7\tconformations", created.stdout)
+            self.assertIn("7\tmolecules", created.stdout)
+
+            for source in panel:
+                name = source.stem
+                query_file = work / f"{name}.json"
+                run(executable(), "pharma", "-in", source, "-out", query_file)
+                query = json.loads(query_file.read_text(encoding="utf-8"))
+                feature_names = {point["name"] for point in query["points"]}
+                required_features, expected_results = expected[name]
+                self.assertTrue(required_features <= feature_names, (name, feature_names))
+
+                searched = run(executable(), "dbsearch", "-dbdir", database,
+                               "-in", query_file, "-sort-rmsd")
+                rows = [line for line in searched.stdout.splitlines()
+                        if re.match(r"^\d+,", line)]
+                results = [(int(row.split(",")[5]), float(row.split(",")[1]))
+                           for row in rows]
+                self.assertEqual([item[0] for item in results],
+                                 [item[0] for item in expected_results], (name, rows))
+                for observed, reference in zip(results, expected_results):
+                    self.assertTrue(math.isclose(observed[1], reference[1],
+                                                 rel_tol=0.0, abs_tol=1e-5),
+                                    (name, observed, reference))
+
+            # These three exact self-queries miss with all generated points.
+            # The original engine does find each target with its first three
+            # points; preserve this observation while the cause is investigated.
+            for name, molecule_id in (("adenine", 2), ("guanidinium", 4),
+                                      ("p_aminobenzoate", 6)):
+                query = json.loads((work / f"{name}.json").read_text(encoding="utf-8"))
+                query["points"] = query["points"][:3]
+                subset = work / f"{name}-first-three.json"
+                subset.write_text(json.dumps(query), encoding="utf-8")
+                searched = run(executable(), "dbsearch", "-dbdir", database,
+                               "-in", subset, "-sort-rmsd")
+                rows = [line for line in searched.stdout.splitlines()
+                        if re.match(r"^\d+,", line)]
+                self.assertIn(molecule_id, {int(row.split(",")[5]) for row in rows})
+
 
 if __name__ == "__main__":
     unittest.main()

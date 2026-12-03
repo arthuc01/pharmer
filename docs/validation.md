@@ -4,7 +4,7 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. A locally assembled 20,413,660-byte Windows ZIP also passed the
+on 2026-12-03. A locally assembled Windows ZIP also passed the
 extracted-package smoke test with `PATH` restricted to the bundle and Windows
 system directory. The extracted directory contained spaces; the test ran from
 outside it and used an input SDF path with a non-ASCII character. The package
@@ -23,8 +23,33 @@ Expected observed result for the phenol query:
 | Repeated / 1 and 2 thread search | pass | pass |
 | Unicode and space paths | pass | pass |
 
-This is a single positive case, not a complete equivalence claim. The test
-database is created and searched within the same platform. Binary database
+The larger fixed feature panel also ran on both platforms. It contains phenol,
+acetaminophen, adenine, benzoate, guanidinium, imidazole, and p-aminobenzoate.
+The database reports seven molecules/conformations on each platform, and the
+per-query hit identity sets agree exactly:
+
+| Query | Hit molecule IDs (Linux and Windows) |
+|---|---|
+| phenol | 0, 1 |
+| acetaminophen | 1 |
+| adenine | none |
+| benzoate | 3, 6 |
+| guanidinium | none |
+| imidazole | 2, 5 |
+| p-aminobenzoate | none |
+
+The three queries with no hits each include points at repeated coordinates
+across feature classes. Truncating each to its first three query points
+produces a self-hit on both platforms. The cause of the full-query misses has
+not been isolated. They are recorded as observed baseline results, not
+treated as successful positive matches. Feature perception across the panel
+is checked against expected classes; the expected per-query hit identity sets
+and the three first-point diagnostic searches are tested on both builds.
+Search ranking and RMSDs are also checked against the Linux reference values
+with an absolute tolerance of `1e-5`.
+
+These are still small generated cases, not a complete equivalence claim. The
+test databases are created and searched within each platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a
 database between platforms or compiler/dependency builds.
 

@@ -17,6 +17,11 @@ development work and do not imply a usable release.
 - Added audit, build, Windows quickstart, Python API, validation, benchmark,
   pharmacophore format, and development plan documentation.
 - Added a Windows ZIP packager that bundles non-system DLLs, Open Babel runtime
-  data, source trees, and licence texts. The local archive passed an isolated
-  PATH smoke test; clean GitHub runner validation, broad scientific validation,
-  and performance results remain incomplete.
+  data, source trees, and licence texts. The extracted archive passed an
+  isolated-PATH smoke test from outside its directory.
+- Added a six-molecule 3D feature-perception panel covering aromatic, donor,
+  acceptor, positive-ion, negative-ion, and hydrophobic features. Linux and
+  Windows hit identities and RMSD ranking agree on the panel. Three full
+  self-queries miss on both systems and remain under investigation.
+- Clean GitHub runner validation, the remaining scientific validation matrix,
+  and representative performance results remain incomplete.
