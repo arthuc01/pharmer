@@ -176,6 +176,36 @@ three-point query. It does not establish performance for larger queries,
 multiple conformers, or the 250,000-compound target. Full reports, dataset
 manifest and data remain in ignored `build/` artifacts.
 
+### Additional 9,987-molecule query and thread sweep (2026-12-03)
+
+A second three-point query (`build/chembl37-query-3pt.json`, SHA-256
+`d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`) was
+screened against the same ChEMBL SDF (SHA-256
+`dad18a22ca1285b1005c9ba9ca927a72c74a363a853bea9d206619142e3557cd`). It
+returned 176 conformer hits across 156 unique molecules, or 1.56% molecule
+selectivity. Windows and Linux produced identical ranked hit identities and
+RMSDs at 1, 2, 4, and 8 threads; repeated runs and thread counts were
+consistent. This adds a lower-selectivity point to the 407-hit query above.
+
+| Platform | Threads | Build wall time | Database size | Peak build working set | Median search wall time | One export run |
+|---|---:|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 45.128 s | 952,969,371 B | 279,670,784 B | 0.060 s | 0.061 s |
+| Windows x86-64 | 2 | 58.289 s | 952,969,371 B | 279,597,056 B | 0.060 s | 0.061 s |
+| Windows x86-64 | 4 | 47.292 s | 952,969,371 B | 279,977,984 B | 0.061 s | 0.063 s |
+| Windows x86-64 | 8 | 68.284 s | 952,969,371 B | 280,395,776 B | 0.062 s | 0.061 s |
+| Linux reference container | 1 | 108.720 s | 945,371,244 B | 281,165,824 B | 1.167 s | 1.612 s |
+| Linux reference container | 2 | 138.008 s | 945,371,244 B | 281,190,400 B | 1.058 s | 1.208 s |
+| Linux reference container | 4 | 127.132 s | 945,371,244 B | 281,649,152 B | 1.222 s | 1.411 s |
+| Linux reference container | 8 | 115.267 s | 945,371,244 B | 281,333,760 B | 1.261 s | 1.165 s |
+
+The search columns are medians of three no-export runs. The export column is a
+single additional run, not a median. Linux reads and writes through Docker's
+mount of the Windows workspace, so its timings include cross-filesystem I/O and
+are not a fair platform comparison. The 8-thread build was not faster than the
+1-thread build on either environment. These data cover 9,987 molecules and one
+query; they do not establish 250,000-compound throughput. Full reports and
+indexes remain in ignored `build/` and `build-win/` directories.
+
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
 retain attribution, and check the licence of any separately derived data.
