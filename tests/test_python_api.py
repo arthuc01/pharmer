@@ -2,10 +2,13 @@
 
 import math
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from pharmer import Pharmer, Pharmacophore
+from pharmer import (Pharmer, Pharmacophore, PharmerError,
+                     PharmerTimeoutError)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +81,26 @@ class PythonApiTests(unittest.TestCase):
         self.assertIn("dbsearch", capabilities["commands"])
         self.assertEqual(capabilities["wrapper_version"], "0.1.0-dev")
         self.assertIsNone(capabilities["native_version"])
+
+    @patch("pharmer.subprocess.run")
+    def test_timeout_and_native_failure_diagnostics(self, run):
+        engine = Pharmer(executable="pharmer", timeout=0.01)
+        run.side_effect = subprocess.TimeoutExpired(
+            ["pharmer", "dbsearch"], 0.01,
+            output=b"partial stdout", stderr=b"partial stderr")
+        with self.assertRaises(PharmerTimeoutError) as caught:
+            engine._run(["dbsearch"])
+        self.assertEqual(caught.exception.stdout, "partial stdout")
+        self.assertEqual(caught.exception.stderr, "partial stderr")
+
+        run.side_effect = None
+        run.return_value = subprocess.CompletedProcess(
+            ["pharmer", "dbsearch"], 2, "native stdout", "native stderr")
+        with self.assertRaises(PharmerError) as caught:
+            engine._run(["dbsearch"])
+        self.assertEqual(caught.exception.stdout, "native stdout")
+        self.assertEqual(caught.exception.stderr, "native stderr")
+        self.assertIn("native stderr", str(caught.exception))
 
 
 if __name__ == "__main__":
