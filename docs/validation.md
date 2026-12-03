@@ -63,6 +63,13 @@ truncations with an error instead of aborting. The native database format has
 no magic or schema-version field, so this does not establish general
 corruption detection or cross-build compatibility.
 
+Cross-platform database reuse was also probed directly. Windows rejects a
+Linux-created database because the spatial-index page length does not match
+the Windows page layout; Linux rejects a Windows-created database because the
+binary length-bin file has the other platform's layout. Both fail during
+database loading with an error. Treat each database as specific to its
+platform, compiler and dependency build.
+
 These are still small generated cases, not a complete equivalence claim. The
 test databases are created and searched within each platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a
