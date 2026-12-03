@@ -6,6 +6,11 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
+- Narrowed the unresolved ChEMBL full-query self-match failure to the fifth,
+  directional `HydrogenDonor` point. Removing that point or disabling its
+  direction restores the hit on both Windows and Linux; either emitted donor
+  vector alone still fails.
+
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.
 - Added a reproducible Linux reference CMake/Docker build and fixture suite.

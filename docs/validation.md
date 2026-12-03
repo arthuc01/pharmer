@@ -149,10 +149,16 @@ including consistent results with 1 and 2 threads. The 995-molecule set's
 17-point self-query returned no hits on Windows. Prefix diagnostics found one
 hit for the first four points and no hit after adding the fifth point, a
 directional hydrogen-donor point. Removing that point's vector constraint from
-the full query restores a hit on Windows. This narrows the unresolved issue to
-directional matching for that query, but does not yet identify whether the
-cause is feature perception, vector construction, or matching. No scientific
-workaround has been applied.
+the full query restores a hit on both Windows and Linux. This narrows the
+unresolved issue to directional matching for that query, but does not yet
+identify whether the cause is feature perception, vector construction, or
+matching. Windows
+single-point deletion checks found that removing only query point index 4 (the
+fifth point, `HydrogenDonor`) restores the hit; removing any other individual
+point does not. The donor point contains two emitted direction vectors. Using
+either vector individually still produces no hit, while disabling that point's
+directional constraint restores the hit. These results were reproduced on
+Windows and Linux. No scientific workaround has been applied.
 
 Remaining before a stable release: isolate why three full-feature self-queries
 miss on both builds; broaden directional-boundary coverage and exercise
