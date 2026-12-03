@@ -390,6 +390,30 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
 
+    @unittest.expectedFailure
+    def test_same_size_point_data_corruption_is_rejected(self):
+        """Known limitation: the legacy format has no point-data checksum."""
+        source = FIXTURES / "phenol.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer content corruption ") as tmp:
+            database = Path(tmp) / "phenol database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+            target = database / "w0" / "pointData_10"
+            original_size = target.stat().st_size
+            with target.open("r+b") as stream:
+                stream.seek(14)
+                original = stream.read(1)
+                stream.seek(14)
+                stream.write(bytes([original[0] ^ 0x80]))
+            self.assertEqual(target.stat().st_size, original_size)
+
+            result = subprocess.run(
+                [executable(), "dbsearch", "-dbdir", str(database), "-in",
+                 str(FIXTURES / "phenol_query.json")],
+                capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(
+                result.returncode, 0,
+                "same-size point-data corruption was accepted by dbsearch")
+
 
 if __name__ == "__main__":
     unittest.main()

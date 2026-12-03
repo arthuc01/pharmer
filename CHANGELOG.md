@@ -37,6 +37,9 @@ development work and do not imply a usable release.
   Linux reject the lower adjacent value and accept the boundary value.
 - Added a directional-vector rotation fixture check at 50 and 55 degrees on
   Windows and Linux, documenting the discrete sphere-grid match tolerance.
+- Characterized same-size point-data corruption: the legacy database accepts
+  mutations that change RMSD or remove a hit; an expected-failure test records
+  this limitation.
 - Added database metadata and mapped-file length checks so truncated database
   structures fail with an error instead of aborting during metadata loading.
 - Added a known negative query and a rotated/translated query regression; both

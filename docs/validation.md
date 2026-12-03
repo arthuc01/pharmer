@@ -95,6 +95,15 @@ truncations with an error instead of aborting. The native database format has
 no magic or schema-version field, so this does not establish general
 corruption detection or cross-build compatibility.
 
+A same-size point-data corruption was also tested. Flipping one bit at byte
+offset 14 in `w0/pointData_10` leaves its length valid; `dbsearch` exits
+successfully but changes the phenol hit RMSD from `0.00042719606` to
+`0.059482779`. Flipping the next byte removes the hit without an error. The
+regression test for rejecting this mutation is marked expected-failure because
+the legacy format has no checksum or version marker. General content-corruption
+detection and explicit same-platform version-incompatibility checks remain
+unimplemented; databases should be kept with the exact build that created them.
+
 Cross-platform database reuse was also probed directly. Windows rejects a
 Linux-created database because the spatial-index page length does not match
 the Windows page layout; Linux rejects a Windows-created database because the
@@ -147,8 +156,9 @@ workaround has been applied.
 
 Remaining before a stable release: isolate why three full-feature self-queries
 miss on both builds; broaden directional-boundary coverage and exercise
-duplicate-coordinate feature cases independently; test content corruption and explicit database-version
-incompatibility; broaden ranking and thread-consistency cases; run CI on clean
-hosted Windows and Linux runners; and publish representative real-library
-benchmark results. No stable release should be made until the remaining
-validation is resolved or clearly bounded and documented.
+duplicate-coordinate feature cases independently; decide whether the database
+format can gain integrity/version metadata without breaking compatibility;
+broaden ranking and thread-consistency cases; run CI on clean hosted Windows
+and Linux runners; and publish representative real-library benchmark results.
+No stable release should be made until the remaining validation is resolved or
+clearly bounded and documented.
