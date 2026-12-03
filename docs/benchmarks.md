@@ -97,3 +97,48 @@ permits that distribution.
 The 250,000-compound-under-one-minute goal is a target, not a result. Compare
 hit identities and RMSD ranking across thread counts; hit count alone is not
 enough to establish equivalent behavior.
+
+## Synthetic infrastructure stress tests
+
+`scripts/generate_stress_sdf.py` can create repeatable 1k/10k/50k records from
+one fixture molecule, assigning each record a unique title. Use this only to
+check file handling, index construction, thread consistency and harness
+operation. The structures are duplicates and the resulting timings are not
+evidence of real-library screening performance.
+
+```powershell
+python scripts/generate_stress_sdf.py `
+  --input tests\fixtures\phenol.sdf `
+  --output build\stress\phenol-10000.sdf `
+  --count 10000 --title-prefix phenol-stress
+```
+
+### Local synthetic run (2026-12-03)
+
+The generator and benchmark harness were exercised on Windows and the pinned
+Linux reference container using one phenol structure repeated under unique
+titles and a guanidinium negative query. The 10k SDF SHA-256 was
+`b18b10eee046236cfcda735129da3d949d2a1437fa750946224678646146e586` on both
+platforms. Pharmer reported the requested number of database molecules and
+conformations, but the input contains only **one unique chemical structure**.
+All searches returned zero hits; cross-thread identity consistency therefore
+only confirms repeatable empty results.
+
+| Platform / records | Threads | Build wall time | Database size | Peak working set | Median search wall time |
+|---|---:|---:|---:|---:|---:|
+| Windows / 1k | 1 | 0.569 s | 73,155,225 B | 23,830,528 B | 0.062 s |
+| Windows / 1k | 2 | 0.626 s | 73,155,225 B | 23,834,624 B | 0.061 s |
+| Windows / 10k | 1 | 14.003 s | 665,319,225 B | 26,324,992 B | 0.075 s |
+| Windows / 10k | 2 | 6.269 s | 665,319,225 B | 26,320,896 B | 0.324 s |
+| Linux / 10k | 1 | 20.379 s | 665,302,794 B | 28,893,184 B | 0.620 s |
+| Linux / 10k | 2 | 22.251 s | 665,302,794 B | 28,889,088 B | 0.465 s |
+
+Search medians are from three subprocess runs; the CLI's own timer rounded these
+short searches to `0.00 s`. Cold-start/cache variation is visible in the
+individual wall times, so the medians are infrastructure measurements only.
+The binaries used Open Babel 2.4.1; Windows used UCRT64 GCC 16.2.0 and Boost
+1.92.0, while the pinned Linux reference uses GCC 11.4.0 and Boost 1.74.0.
+Database sizes differ slightly because the native binary layouts differ.
+These results validate the harness and 1k/10k database path; they are not
+representative screening-performance evidence and say nothing about the
+250,000-compound target.
