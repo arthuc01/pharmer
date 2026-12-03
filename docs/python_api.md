@@ -61,6 +61,13 @@ preserved if they contain directional information.
   `.sdf`, `.txt`, or `.gz` output path supported by the native CLI. `.csv`
   writes a header and structured result columns with Python's CSV writer.
 
+Molecule inputs to `generate_pharmacophore` and `create_database` use the
+bundled Open Babel 2.4.1 format plugins. SDF is covered by the regression
+fixtures; other formats depend on the corresponding plugin being present and
+have not been exhaustively validated. Native query input formats are listed
+in [pharmacophore_format.md](pharmacophore_format.md); SDF is not a search
+query format.
+
 `SearchHit` has `rank`, `rmsd`, `molecular_weight`, `rotatable_bonds`,
 `molecule_name`, `molecule_id`, and `conformer_location`. `molecule_id` is
 Pharmer's database molecule ID; it is not guaranteed to be a source-file row
