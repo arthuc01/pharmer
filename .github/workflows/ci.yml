@@ -69,8 +69,10 @@ jobs:
         run: cmake --build build-win --parallel 2
       - name: Run Windows regression
         run: |
+          prefix="$PWD/build/deps/openbabel-2.4.1"
           ctest_exe="$(cygpath -m "$(command -v ctest)")"
-          PATH="$(cygpath -wp "$PATH")" "$ctest_exe" \
+          native_path="$(cygpath -wp "$prefix/bin:$MINGW_PREFIX/bin:$PATH")"
+          PATH="$native_path" "$ctest_exe" \
             --test-dir build-win --output-on-failure
       - name: Assemble portable Windows ZIP
         run: |
