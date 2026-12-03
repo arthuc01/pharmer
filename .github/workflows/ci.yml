@@ -56,12 +56,12 @@ jobs:
           export PATH="$prefix/bin:$PATH"
           export BABEL_LIBDIR="$prefix/lib/openbabel/2.4.1"
           export BABEL_DATADIR="$prefix/share/openbabel/2.4.1"
+          prefix_windows="$(cygpath -m "$prefix")"
           {
-            echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
-            echo "PATH=$PATH"
-            echo "BABEL_LIBDIR=$BABEL_LIBDIR"
-            echo "BABEL_DATADIR=$BABEL_DATADIR"
-          } >> "$GITHUB_ENV"
+            echo "$prefix_windows/bin" >> "$GITHUB_PATH"
+            echo "BABEL_LIBDIR=$prefix_windows/lib/openbabel/2.4.1" >> "$GITHUB_ENV"
+            echo "BABEL_DATADIR=$prefix_windows/share/openbabel/2.4.1" >> "$GITHUB_ENV"
+          }
           cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DPHARMER_OPENBABEL_PKG_CONFIG_MODULE=openbabel-2.0 \
             -DPHARMER_OPENBABEL_INCLUDE_DIR="$prefix/include/openbabel-2.0"
