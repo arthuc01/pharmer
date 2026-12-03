@@ -230,6 +230,8 @@ only confirms repeatable empty results.
 | Windows / 50k | 2 | 50.348 s | 3,297,159,225 B | 36,945,920 B | 0.123 s |
 | Linux / 50k | 1 | 120.072 s | 3,297,142,794 B | 39,149,568 B | 0.154 s |
 | Linux / 50k | 2 | 99.640 s | 3,297,142,794 B | 39,366,656 B | 0.203 s |
+| Windows / 250k | 1 | 275.803 s | 16,456,359,225 B | 88,657,920 B | 0.348 s |
+| Linux / 250k | 1 | 646.449 s | 16,456,342,794 B | 91,303,936 B | 0.204 s |
 
 Search medians are from three subprocess runs; the CLI's own timer rounded these
 short searches to `0.00 s`. Cold-start/cache variation is visible in the
@@ -237,7 +239,7 @@ individual wall times, so the medians are infrastructure measurements only.
 The binaries used Open Babel 2.4.1; Windows used UCRT64 GCC 16.2.0 and Boost
 1.92.0, while the pinned Linux reference uses GCC 11.4.0 and Boost 1.74.0.
 Database sizes differ slightly because the native binary layouts differ.
-These results validate 1k/10k/50k file and indexing paths; they are not
+These results validate file and indexing paths through 250k records; they are not
 representative screening-performance evidence and say nothing about the
 250,000-compound target.
 
@@ -251,3 +253,15 @@ All runs returned zero hits, so their result consistency is trivial. This
 large-file/index stress case is not diverse chemistry and is excluded from the
 real-library results above. Linux timings include the Windows-hosted Docker
 mount and should not be compared directly with native Windows timings.
+
+The 250k synthetic stress run also used 250,000 title-unique phenol records
+(one unique structure and one conformer per record; 323,750,000 input bytes)
+with the same five-point negative query. The SDF SHA-256 was
+`a2c870250f11924e72db6b04fa10a139870dcf7095dda60ddcefc0da0bbc6489` and the
+query SHA-256 was
+`685380a11887b90331b0d5730bf316c8a5a40c59cd442de4de83bdd1e07b8d5e`.
+Both platforms created databases larger than 16 GB and completed three
+zero-hit searches. This exercises large-file offsets above 4 GB but does not
+measure diverse 250k-compound screening. The three search wall times varied
+substantially (Windows: 0.060, 0.348, 0.626 s; Linux: 0.156, 0.204, 0.304 s),
+so the medians in the table are infrastructure observations only.

@@ -29,6 +29,8 @@ development work and do not imply a usable release.
   Recorded near-1k and near-10k ChEMBL 37 runs with matching hit identities and
   RMSDs across Windows and Linux, plus a 50k duplicate-structure stress run;
   the ChEMBL runs do not measure the 250,000-compound target.
+- Exercised 250k duplicate-structure databases on both platforms, producing
+  >16 GB database files and validating large-file offset handling.
 - Added a two-conformer same-molecule fixture. Both platforms index it as one
   molecule/two conformations and return both conformations for its query.
 - Added a next-representable-float feature-radius boundary check; Windows and
