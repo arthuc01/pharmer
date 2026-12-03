@@ -51,6 +51,12 @@ diagnostic searches are tested on both builds.
 Search ranking and RMSDs are also checked against the Linux reference values
 with an absolute tolerance of `1e-5`.
 
+A tolerance-neighborhood check uses a three-point acetaminophen query, moves
+one point by `0.2` coordinate units, and applies a uniform query radius of
+`0.103` or `0.104`. The lower radius returns no hit; the higher radius returns
+molecule ID 0 at RMSD `0.079571873`. This narrow bracket agrees on Linux and
+Windows and is tested after regenerating the query from the fixed SDF fixture.
+
 A separate acetaminophen SDF with two distinct conformers and the same title is
 indexed as one molecule and two conformations on both platforms. A query from
 the first conformer returns both conformations with distinct internal data

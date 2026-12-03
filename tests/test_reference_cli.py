@@ -181,6 +181,34 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(row.split(",")[1]),
                                              0.00046565995, abs_tol=1e-5))
 
+    def test_feature_tolerance_boundary_bracket(self):
+        source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer tolerance ") as tmp:
+            work = Path(tmp)
+            generated = work / "generated.json"
+            run(executable(), "pharma", "-in", source, "-out", generated)
+            native_query = json.loads(generated.read_text(encoding="utf-8"))
+            query = {"points": [native_query["points"][i] for i in (0, 1, 3)]}
+            database = work / "acetaminophen database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+
+            for radius, expected_hit in ((0.103, False), (0.104, True)):
+                bracket = json.loads(json.dumps(query))
+                for point in bracket["points"]:
+                    point["radius"] = radius
+                bracket["points"][2]["x"] += 0.2
+                query_path = work / f"tolerance-{radius}.json"
+                query_path.write_text(json.dumps(bracket), encoding="utf-8")
+                result = run(executable(), "dbsearch", "-dbdir", database,
+                             "-in", query_path, "-sort-rmsd")
+                rows = [line for line in result.stdout.splitlines()
+                        if re.match(r"^\d+,", line)]
+                self.assertEqual(bool(rows), expected_hit, (radius, rows))
+                if expected_hit:
+                    self.assertEqual(int(rows[0].split(",")[5]), 0)
+                    self.assertTrue(math.isclose(float(rows[0].split(",")[1]),
+                                                 0.079571873, abs_tol=1e-5))
+
     def test_malformed_query_and_corrupted_database_errors(self):
         source = FIXTURES / "phenol.sdf"
         with tempfile.TemporaryDirectory(prefix="pharmer damaged data ") as tmp:
