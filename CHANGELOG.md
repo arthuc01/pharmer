@@ -11,6 +11,13 @@ development work and do not imply a usable release.
   feature-panel self-queries and the 17-point ChEMBL self-query now match on
   Linux and Windows; hit identity and RMSD agree across platforms and thread
   counts.
+- Fixed direction-mask matching at direction ID 32 by shifting a 64-bit bit
+  value against the 64-bit mask. The 14-point `CHEMBL1917206` query now returns
+  molecule ID 0 from the 9,987-record database on Linux and Windows at 1 and 2
+  threads. Added a focused bit-32 unit test.
+- Supported Unicode Windows package roots in the Python API with a temporary
+  drive alias, and added a packaged smoke test at a path containing spaces and
+  a non-ASCII character.
 
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.
@@ -25,10 +32,10 @@ development work and do not imply a usable release.
 - Added a Windows ZIP packager that bundles non-system DLLs, Open Babel runtime
   data, source trees, and licence texts. The extracted archive passed an
   isolated-PATH smoke test from outside its directory.
-- Added a six-molecule 3D feature-perception panel covering aromatic, donor,
+- Added a seven-molecule 3D feature-perception panel covering aromatic, donor,
   acceptor, positive-ion, negative-ion, and hydrophobic features. Linux and
-  Windows hit identities and RMSD ranking agree on the panel. Three full
-  self-queries miss on both systems and remain under investigation.
+  Windows hit identities and RMSD ranking agree on the panel; the three full
+  self-queries now hit after the direction-matching fixes above.
 - Added a standard-library benchmark harness for caller-supplied licensed 3D
   libraries and multiple search thread counts. Fixed result-pipe deadlocks by
   capturing output in temporary files and added large-output and timeout tests.

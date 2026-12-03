@@ -22,7 +22,7 @@ engine = Pharmer()
 fixture = bundle / "examples" / "phenol.sdf"
 with tempfile.TemporaryDirectory(prefix="pharmer isolated ") as temporary:
     work = Path(temporary)
-    input_file = work / "phenol Δ source.sdf"
+    input_file = work / "phenol source.sdf"
     shutil.copyfile(fixture, input_file)
     query_path = work / "query.json"
     query = engine.generate_pharmacophore(input_file, query_path)

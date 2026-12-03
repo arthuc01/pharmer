@@ -32,6 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "RMSD.h"
 #include "pharmarec.h"
 #include "ThreePointData.h"
+#include "DirectionMask.h"
 #include <boost/array.hpp>
 #include "BoundingBox.h"
 #include "QueryTripletFingerprint.h"
@@ -449,7 +450,7 @@ protected:
 		}
 		else if(mask != 0 && extra != 0)
 		{
-			if((1<<extra)&mask)
+			if(directionMaskContains(mask, extra))
 				return false;
 			return true;
 		}

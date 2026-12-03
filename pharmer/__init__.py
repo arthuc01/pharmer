@@ -216,6 +216,7 @@ class Pharmer:
             self._bundle_alias()
 
     def _run(self, args: Iterable[Union[str, os.PathLike[str]]], timeout: Optional[float] = None) -> subprocess.CompletedProcess[str]:
+        working_directory = self._bundle_root
         try:
             result = subprocess.run(
                 [self.executable, *map(os.fspath, args)],
@@ -224,7 +225,7 @@ class Pharmer:
                 encoding="utf-8",
                 errors="replace",
                 env=self._environment(),
-                cwd=self._bundle_root,
+                cwd=working_directory,
                 timeout=self.timeout if timeout is None else timeout,
                 check=False,
             )
@@ -232,6 +233,11 @@ class Pharmer:
             raise PharmerTimeoutError(
                 f"Pharmer exceeded timeout {exc.timeout} seconds",
                 stdout=_decode(exc.stdout), stderr=_decode(exc.stderr),
+            ) from exc
+        except FileNotFoundError as exc:
+            raise PharmerError(
+                f"Could not launch Pharmer executable {self.executable!r} "
+                f"from working directory {str(working_directory)!r}: {exc}"
             ) from exc
         if result.returncode:
             detail = result.stderr.strip() or result.stdout.strip() or f"exit code {result.returncode}"

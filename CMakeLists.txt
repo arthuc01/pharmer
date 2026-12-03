@@ -167,6 +167,8 @@ install(TARGETS pharmer RUNTIME DESTINATION bin)
 
 if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_executable(test_direction_mask tests/test_direction_mask.cpp)
+    add_test(NAME direction_mask COMMAND test_direction_mask)
     add_test(
         NAME reference_cli
         COMMAND ${CMAKE_COMMAND} -E env
