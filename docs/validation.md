@@ -63,6 +63,10 @@ one point by `0.2` coordinate units, and applies a uniform query radius of
 `0.103` or `0.104`. The lower radius returns no hit; the higher radius returns
 molecule ID 0 at RMSD `0.079571873`. This narrow bracket agrees on Linux and
 Windows and is tested after regenerating the query from the fixed SDF fixture.
+The nearest tested floating-point edge is `0.1034412906940029`: the immediately
+lower representable radius is rejected, while the edge and the next value above
+it are accepted on both builds. This establishes inclusivity for this fixture
+and transformation, not for every query geometry.
 
 A separate acetaminophen SDF with two distinct conformers and the same title is
 indexed as one molecule and two conformations on both platforms. A query from
@@ -139,8 +143,7 @@ workaround has been applied.
 
 Remaining before a stable release: isolate why three full-feature self-queries
 miss on both builds; measure the exact directional angular cutoff and exercise
-duplicate-coordinate feature cases independently; establish exact inclusive
-tolerance-boundary behavior; test content corruption and explicit database-version
+duplicate-coordinate feature cases independently; test content corruption and explicit database-version
 incompatibility; broaden ranking and thread-consistency cases; run CI on clean
 hosted Windows and Linux runners; and publish representative real-library
 benchmark results. No stable release should be made until the remaining

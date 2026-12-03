@@ -274,6 +274,25 @@ class ReferenceCliTests(unittest.TestCase):
                     self.assertTrue(math.isclose(float(rows[0].split(",")[1]),
                                                  0.079571873, abs_tol=1e-5))
 
+            # The next representable radius below the observed edge is rejected;
+            # the edge and next value above it are accepted on both platforms.
+            edge = 0.1034412906940029
+            for radius, expected_hit in (
+                    (math.nextafter(edge, -math.inf), False),
+                    (edge, True),
+                    (math.nextafter(edge, math.inf), True)):
+                boundary = json.loads(json.dumps(query))
+                for point in boundary["points"]:
+                    point["radius"] = radius
+                boundary["points"][2]["x"] += 0.2
+                query_path = work / f"inclusive-edge-{radius!r}.json"
+                query_path.write_text(json.dumps(boundary), encoding="utf-8")
+                result = run(executable(), "dbsearch", "-dbdir", database,
+                             "-in", query_path, "-sort-rmsd")
+                rows = [line for line in result.stdout.splitlines()
+                        if re.match(r"^\d+,", line)]
+                self.assertEqual(bool(rows), expected_hit, (radius, rows))
+
     def test_translated_rotated_structure_matches(self):
         source = FIXTURES / "phenol.sdf"
         with tempfile.TemporaryDirectory(prefix="pharmer rigid transform ") as tmp:

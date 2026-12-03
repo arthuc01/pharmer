@@ -31,6 +31,8 @@ development work and do not imply a usable release.
   the ChEMBL runs do not measure the 250,000-compound target.
 - Added a two-conformer same-molecule fixture. Both platforms index it as one
   molecule/two conformations and return both conformations for its query.
+- Added a next-representable-float feature-radius boundary check; Windows and
+  Linux reject the lower adjacent value and accept the boundary value.
 - Added database metadata and mapped-file length checks so truncated database
   structures fail with an error instead of aborting during metadata loading.
 - Added a known negative query and a rotated/translated query regression; both
