@@ -191,6 +191,30 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(row.split(",")[1]),
                                              0.00046565995, abs_tol=1e-5))
 
+    def test_repeated_same_type_feature_matching(self):
+        source = FIXTURES / "repeated_features" / "biphenyl.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer repeated features ") as tmp:
+            work = Path(tmp)
+            query = work / "biphenyl.json"
+            run(executable(), "pharma", "-in", source, "-out", query)
+            points = json.loads(query.read_text(encoding="utf-8"))["points"]
+            counts = {name: sum(point["name"] == name for point in points)
+                      for name in {point["name"] for point in points}}
+            self.assertGreaterEqual(counts.get("Aromatic", 0), 2, counts)
+            self.assertGreaterEqual(counts.get("Hydrophobic", 0), 2, counts)
+
+            database = work / "biphenyl database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+            searched = run(executable(), "dbsearch", "-dbdir", database,
+                           "-in", query, "-sort-rmsd")
+            rows = [line for line in searched.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+            self.assertTrue(rows, searched.stdout)
+            self.assertEqual({int(row.split(",")[5]) for row in rows}, {0})
+            for row in rows:
+                self.assertTrue(math.isclose(float(row.split(",")[1]),
+                                             0.00037802677, abs_tol=1e-5), row)
+
     def test_feature_tolerance_boundary_bracket(self):
         source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
         with tempfile.TemporaryDirectory(prefix="pharmer tolerance ") as tmp:

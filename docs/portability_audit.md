@@ -112,7 +112,7 @@ summarized in `validation.md`.
 
 ## Recommended porting order
 
-1. Resolve or bound the three observed full-feature self-query misses and extend directional, duplicate-feature and exact-boundary checks.
+1. Resolve or bound the three observed full-feature self-query misses and extend directional, duplicate-coordinate and exact-boundary checks.
 2. Run the pinned Windows dependency recipe in CI and validate its dependency-closed ZIP on a clean runner, including extraction paths and Unicode input files.
 3. Add explicit database-version and content-corruption checks; retain platform-specific database generation requirements.
 4. Complete licensed real-library benchmark runs and report measured results only after correctness coverage is adequate.

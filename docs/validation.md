@@ -70,6 +70,11 @@ the first conformer returns both conformations with distinct internal data
 locations and RMSD `0.00046565995` (absolute tolerance `1e-5`). The native CLI
 does not expose a stable conformer ordinal in its result row.
 
+The separate biphenyl fixture exercises repeated features of the same types.
+Its generated query contains two `Aromatic` and two `Hydrophobic` points. The
+full query returns the source molecule on both platforms at RMSD
+`0.00037802677` (absolute tolerance `1e-5`).
+
 Malformed JSON and truncated metadata, length-bin, point-data, and spatial
 index files are also exercised. The loader now rejects these structural
 truncations with an error instead of aborting. The native database format has
@@ -115,10 +120,10 @@ for these fixtures only; they do not prove equivalence across all molecules or
 query types.
 
 Remaining before a stable release: isolate why three full-feature self-queries
-miss on both builds; exercise directional constraints and repeated same-type
-points independently; establish exact inclusive tolerance-boundary behavior;
-test content corruption and explicit database-version incompatibility; broaden
-ranking and thread-consistency cases; run CI on clean hosted Windows and Linux
-runners; and publish representative real-library benchmark results. No stable
-release should be made until the remaining validation is resolved or clearly
-bounded and documented.
+miss on both builds; exercise directional constraints and duplicate-coordinate
+feature cases independently; establish exact inclusive tolerance-boundary
+behavior; test content corruption and explicit database-version
+incompatibility; broaden ranking and thread-consistency cases; run CI on clean
+hosted Windows and Linux runners; and publish representative real-library
+benchmark results. No stable release should be made until the remaining
+validation is resolved or clearly bounded and documented.

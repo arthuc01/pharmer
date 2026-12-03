@@ -6,10 +6,11 @@ port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. Linux and native Windows
 have passed a seven-molecule feature panel with matching hit identities and
-RMSD ranking. Three full self-queries miss on both platforms and are under
-investigation. A portable Windows ZIP passes a local isolated-path smoke test;
-clean GitHub runner validation and broader scientific validation remain
-incomplete.
+RMSD ranking. A separate biphenyl case also validates matching repeated
+aromatic and hydrophobic features. Three full self-queries miss on both
+platforms and are under investigation. A portable Windows ZIP passes a local
+isolated-path smoke test; clean GitHub runner validation and broader scientific
+validation remain incomplete.
 
 Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
 Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*

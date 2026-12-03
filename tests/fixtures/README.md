@@ -29,3 +29,8 @@ not a real-library benchmark.
 `conformers/acetaminophen_pair.sdf` contains two distinct ETKDGv3/MMFF
 conformers with the same title. The native database loader groups sequential
 SDF records with identical titles as conformations of one molecule.
+
+`repeated_features/biphenyl.sdf` is generated from `c1ccc(-c2ccccc2)cc1`
+with the same RDKit ETKDGv3/MMFF settings. Its generated query contains two
+aromatic and two hydrophobic points; the reference and Windows builds both
+match the full query back to the source molecule.
