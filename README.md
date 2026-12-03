@@ -18,8 +18,8 @@ from [run 11](https://github.com/arthuc01/pharmer/actions/runs/47200736193).
 Broader scientific validation and representative large-library benchmarks
 remain incomplete.
 
-Original work: David Ryan Koes and Carlos J. Camacho, “Pharmer: Efficient and
-Exact Pharmacophore Search,” *Journal of Chemical Information and Modeling*
+Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
+Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*
 (2011), DOI [10.1021/ci200097m](https://doi.org/10.1021/ci200097m). Original
 code is GPL-2.0-or-later; see `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
