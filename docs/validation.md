@@ -23,6 +23,12 @@ Expected observed result for the phenol query:
 | Repeated / 1 and 2 thread search | pass | pass |
 | Unicode and space paths | pass | pass |
 
+A query that replaces one required phenol point with `PositiveIon` returns no
+hits, as expected for the neutral phenol fixture. A query generated from a
+phenol SDF rigidly rotated 90 degrees and translated by `(5, -3, 2)` still
+matches the original database molecule ID 0 at RMSD `0.00042719601` on both
+platforms.
+
 The larger fixed feature panel also ran on both platforms. It contains phenol,
 acetaminophen, adenine, benzoate, guanidinium, imidazole, and p-aminobenzoate.
 The database reports seven molecules/conformations on each platform, and the

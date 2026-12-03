@@ -30,5 +30,7 @@ development work and do not imply a usable release.
   molecule/two conformations and return both conformations for its query.
 - Added database metadata and mapped-file length checks so truncated database
   structures fail with an error instead of aborting during metadata loading.
+- Added a known negative query and a rotated/translated query regression; both
+  preserve hit identities and RMSD on the Linux reference and Windows build.
 - Clean GitHub runner validation, the remaining scientific validation matrix,
   and representative performance results remain incomplete.

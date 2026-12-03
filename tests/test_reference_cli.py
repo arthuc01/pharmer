@@ -54,6 +54,16 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertIn("1\tconformations", create.stdout)
             self.assertIn("1\tmolecules", create.stdout)
 
+            negative_query = json.loads(query_path.read_text(encoding="utf-8"))
+            negative_query["points"][0]["name"] = "PositiveIon"
+            negative_path = temp / "known negative.json"
+            negative_path.write_text(json.dumps(negative_query), encoding="utf-8")
+            negative = run(engine, "dbsearch", "-dbdir", database,
+                           "-in", negative_path, "-sort-rmsd")
+            self.assertIn("NumResults: 0", negative.stdout)
+            self.assertFalse(any(re.match(r"^\d+,", line)
+                                 for line in negative.stdout.splitlines()))
+
             sdf_query = temp / "query.sdf"
             shutil.copyfile(query_path, sdf_query)
             unsupported = subprocess.run(
@@ -208,6 +218,34 @@ class ReferenceCliTests(unittest.TestCase):
                     self.assertEqual(int(rows[0].split(",")[5]), 0)
                     self.assertTrue(math.isclose(float(rows[0].split(",")[1]),
                                                  0.079571873, abs_tol=1e-5))
+
+    def test_translated_rotated_structure_matches(self):
+        source = FIXTURES / "phenol.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer rigid transform ") as tmp:
+            work = Path(tmp)
+            transformed = work / "phenol transformed.sdf"
+            lines = source.read_text(encoding="utf-8").splitlines()
+            atom_count = int(lines[3][:3])
+            for index in range(4, 4 + atom_count):
+                x = float(lines[index][0:10])
+                y = float(lines[index][10:20])
+                z = float(lines[index][20:30])
+                # Rigid 90-degree Z rotation followed by translation.
+                lines[index] = f"{-y + 5:10.4f}{x - 3:10.4f}{z + 2:10.4f}" + lines[index][30:]
+            transformed.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            database = work / "phenol database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+            query = work / "transformed query.json"
+            run(executable(), "pharma", "-in", transformed, "-out", query)
+            searched = run(executable(), "dbsearch", "-dbdir", database,
+                           "-in", query, "-sort-rmsd")
+            rows = [line for line in searched.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+            self.assertEqual(len(rows), 1, rows)
+            self.assertEqual(int(rows[0].split(",")[5]), 0)
+            self.assertTrue(math.isclose(float(rows[0].split(",")[1]),
+                                         0.00042719601, abs_tol=1e-8))
 
     def test_malformed_query_and_corrupted_database_errors(self):
         source = FIXTURES / "phenol.sdf"

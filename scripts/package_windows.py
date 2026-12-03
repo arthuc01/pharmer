@@ -71,7 +71,6 @@ def main() -> None:
     shutil.copytree(source / "docs", output / "docs",
                     ignore=shutil.ignore_patterns("development_plan.md"))
     shutil.copytree(source / "tests" / "fixtures", output / "examples")
-    shutil.copy2(source / "tests" / "test_reference_cli.py", output / "examples" / "test_reference_cli.py")
 
     openbabel_license = args.openbabel_source / "COPYING"
     if not openbabel_license.is_file():
