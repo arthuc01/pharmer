@@ -54,6 +54,17 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertIn("1\tconformations", create.stdout)
             self.assertIn("1\tmolecules", create.stdout)
 
+            sdf_query = temp / "query.sdf"
+            shutil.copyfile(query_path, sdf_query)
+            unsupported = subprocess.run(
+                [engine, "dbsearch", "-dbdir", str(database), "-in", str(sdf_query)],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            self.assertNotEqual(unsupported.returncode, 0)
+            self.assertIn("Invalid extension for query file", unsupported.stderr)
+
             for thread_count in (1, 2, 1):
                 search = run(
                     engine,

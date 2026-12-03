@@ -12,7 +12,7 @@
 | `.ph4` | MOE PH4 (the source notes that this parser is only lightly checked against an official description) |
 | `.pml` | PML |
 | `.txt` or no extension | Pharmer text format |
-| `.sdf` | README documents this, but `PharmerQuery::validFormat` in source does not include `.sdf`; verify before relying on it |
+| `.sdf` | Not accepted by `dbsearch`; the native extension allow-list omits it. SDF is supported for molecule input/output and query generation instead. |
 
 The JSON parser reads a top-level `points` array. The query is rejected unless at least three points survive parsing. Pharmer builds its query from point triplets, so a query with fewer than three usable features cannot search.
 
@@ -97,4 +97,4 @@ These are source findings, not cross-platform validation results. Direction-vect
 
 ## Query-generation note
 
-The reliable route before the Python API exists is to run `pharmer pharma -in ligand.sdf -out query.json`, inspect the resulting JSON, and preserve the feature coordinates and vectors it emits. The `pharma` command can also convert existing JSON/query, PH4, PML, and text inputs into Pharmer output formats. Externally generated pharmacophores should be converted to the same coordinate units and written with at least three supported points. The README's `.sdf` search example conflicts with the source's extension allow-list and must be resolved with an executable test.
+The reliable route is to run `pharmer pharma -in ligand.sdf -out query.json`, inspect the resulting JSON, and preserve the feature coordinates and vectors it emits. The `pharma` command can also convert existing JSON/query, PH4, PML, and text inputs into Pharmer output formats. Externally generated pharmacophores should be converted to the same coordinate units and written with at least three supported points. SDF is not a supported `dbsearch` query format in the original CLI; use a generated JSON query instead.
