@@ -216,8 +216,18 @@ def main() -> None:
         "page_size": args.page_size,
     }
     if cached_metadata and cached_metadata != expected_metadata:
-        raise SystemExit(f"ChEMBL page cache metadata do not match this run: {cache_dir}")
-    if not cached_metadata:
+        cache_identity = ("query_sha256", "release", "total_count", "page_size")
+        is_expansion = (
+            all(cached_metadata.get(key) == expected_metadata.get(key)
+                for key in cache_identity)
+            and args.candidate_pages > cached_metadata.get("candidate_pages", 0)
+        )
+        if not is_expansion:
+            raise SystemExit(f"ChEMBL page cache metadata do not match this run: {cache_dir}")
+        print(f"Expanding cached page grid from {cached_metadata['candidate_pages']} "
+              f"to {args.candidate_pages} pages", flush=True)
+        cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
+    elif not cached_metadata:
         cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
     pages, unavailable_pages = load_pages(cache_dir, offsets, query)
     available_offsets = sorted(pages)
