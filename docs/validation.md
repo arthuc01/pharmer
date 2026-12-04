@@ -14,6 +14,18 @@ searches it, checks result identity and RMSD, and exports SDF. The Python test
 also constructs and reloads a JSON query, inspects CLI help, and verifies that
 subprocess timeouts and native failure diagnostics preserve captured output.
 
+On 2026-12-04, the latest local extracted Windows package was checked against
+the current `build-win/pharmer.exe` (SHA-256
+`5aace6405251424593c245af0bcb9e1947a31e4a9d7313585b2be29a183f61be`). With
+the package's bundled DLLs and Open Babel data, `tests/test_portable_package.py`
+passed with `PATH` reduced to the bundle and Windows system directory, and all
+four `tests/test_python_api.py` tests passed. The package executable also found
+the first molecule in a one-record Windows database using its 21-feature
+generated query: molecule ID 0 at RMSD `0.0005121404`. The database was created
+with the current Windows build from ChEMBL 37 record `CHEMBL588828`; the pinned
+Linux reference returned the same ID and RMSD. This validates the package
+executable against that query and fixture, not the full 250,000-record library.
+
 Expected observed result for the phenol query:
 
 | Check | Linux reference | Native Windows |
@@ -117,11 +129,11 @@ test databases are created and searched within each platform. Binary database
 page layouts differ between tested Windows and Linux builds; do not move a
 database between platforms or compiler/dependency builds.
 
-The Windows package directory itself must use ASCII characters. Open Babel
-2.4.1's Windows plugin/data lookup uses narrow path handling and fails when
-the extracted package root contains non-ASCII characters. The packaged Python
-wrapper detects this and reports a clear error. Non-ASCII input file paths
-work from an ASCII package path.
+The packaged Python wrapper supports package directories with spaces and
+non-ASCII characters by creating a temporary ASCII drive alias for Open Babel
+runtime data. The native `pharmer.cmd` launcher still requires an ASCII-only
+package path. The extracted-package smoke test exercises the Python route and
+also uses a non-ASCII input filename.
 
 ## Why binary mode matters
 
