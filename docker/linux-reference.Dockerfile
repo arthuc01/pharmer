@@ -32,6 +32,7 @@ RUN sed -i \
             libeigen3-dev \
             libxml2-dev \
             pkg-config \
+            python3 \
             zlib1g-dev; then \
             break; \
         fi; \
