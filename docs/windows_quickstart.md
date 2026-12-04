@@ -1,12 +1,12 @@
 # Windows quickstart
 
 The dependency-closed ZIP is assembled by the Windows CI workflow. The ZIP
-from [Actions run 55](https://github.com/arthuc01/pharmer/actions/runs/47370484975)
+from [Actions run 56](https://github.com/arthuc01/pharmer/actions/runs/47386014732)
 passed on a clean GitHub Windows runner, including an extracted-package smoke
 test with Pharmer DLL lookup restricted to the package and Windows system
 directory. Download the `pharmerportable-windows-x86_64` artifact from that run.
-Its SHA-256 is `50f7ee3156eac376dd06b7e070bedd1cb2fabf3429ad7bc8af6de25e25220874`
-(19,915,503 bytes). No stable release has been published.
+Its SHA-256 is `4eaa7694fe64d3f332840490ada6c1a6d859ca518c009694efc1dd13b26b8bbf`
+(19,915,713 bytes). No stable release has been published.
 
 Use the ZIP artifact from a successful Windows CI run:
 

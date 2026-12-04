@@ -28,12 +28,15 @@ demonstrated locally and on a clean GitHub Windows runner. Open Babel 3 is
 incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
-with a restricted `PATH`. The current source's Windows build, tests, packaging
-and isolated-path smoke test passed in [Actions run 40](https://github.com/arthuc01/pharmer/actions/runs/47267745939).
-The pinned Linux reference build and regression tests also passed in run 40.
-That run extracted and tested the ZIP from a path containing spaces and a
-non-ASCII character, with `PATH` restricted to the package and Windows system
-directory. The ZIP is a development artifact, not a stable release.
+with a restricted `PATH`. The Windows build, tests, packaging and isolated-path smoke test passed in
+[Actions run 56](https://github.com/arthuc01/pharmer/actions/runs/47386014732).
+The ZIP was extracted and tested from a path containing spaces and a non-ASCII
+character, with `PATH` restricted to the package and Windows system directory.
+The current Linux reference build and all four CTest groups also passed locally
+in the pinned Docker environment on 2026-12-04. Hosted Linux runs 55, 56 and 57
+failed before compilation because `snapshot.ubuntu.com` returned HTTP 500/502/503
+while apt fetched the pinned snapshot. The ZIP is a development artifact, not a
+stable release.
 
 Relevant CMake settings for that build were:
 
