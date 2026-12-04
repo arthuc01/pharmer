@@ -11,10 +11,12 @@ vector as indexed target points, restoring the three previously missing full
 self-hits. The 17-point ChEMBL self-query also matches on both platforms with
 one and two search threads. A separate 14-point ChEMBL query now also returns
 its source molecule from the 9,987-record database on both platforms after a
-64-bit direction-mask fix. [Actions run 45](https://github.com/arthuc01/pharmer/actions/runs/47278468892)
-passed the Linux reference build and native Windows x86-64 build, regression
-suites, ZIP packaging, and isolated extracted-package test. A 249,466-molecule
-ChEMBL 37 benchmark returned identical hit identities, ranking, conformer-hit
+64-bit direction-mask fix. Windows Actions runs 56, 57 and 58 passed the native
+x86-64 build, regression suites, ZIP packaging, and isolated extracted-package
+test. A fresh pinned Linux reference build and CTest suite passed locally;
+hosted Linux runs 55 through 58 could not fetch the pinned Ubuntu snapshot and
+stopped before compilation. A 249,466-molecule ChEMBL 37 benchmark returned
+identical hit identities, ranking, conformer-hit
 counts and RMSDs for three- and 21-point queries on Windows and Linux. Warm
 searches were under one minute, but the first Windows one-thread three-point
 invocation took 497.6 s wall time while loading the large database. Larger
@@ -64,7 +66,7 @@ molecules in the database. For externally derived pharmacophores, see the
 ## Build and run
 
 - [Native Windows quickstart](docs/windows_quickstart.md) (a portable package
-  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47189202302)).
+  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47388694876)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).

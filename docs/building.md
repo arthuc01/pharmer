@@ -29,14 +29,14 @@ incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
 with a restricted `PATH`. The Windows build, tests, packaging and isolated-path smoke test passed in
-[Actions run 56](https://github.com/arthuc01/pharmer/actions/runs/47386014732).
+[Actions run 58](https://github.com/arthuc01/pharmer/actions/runs/47388694876).
 The ZIP was extracted and tested from a path containing spaces and a non-ASCII
 character, with `PATH` restricted to the package and Windows system directory.
-The current Linux reference build and all four CTest groups also passed locally
-in the pinned Docker environment on 2026-12-04. Hosted Linux runs 55, 56 and 57
-failed before compilation because `snapshot.ubuntu.com` returned HTTP 500/502/503
-while apt fetched the pinned snapshot. The ZIP is a development artifact, not a
-stable release.
+Windows runs 56, 57 and 58 all passed these checks. The current Linux reference
+build and all four CTest groups passed locally in the pinned Docker environment
+on 2026-12-04. Hosted Linux runs 55 through 58 failed before compilation because
+`snapshot.ubuntu.com` returned HTTP 500/502/503 while apt fetched the pinned
+snapshot. The ZIP is a development artifact, not a stable release.
 
 Relevant CMake settings for that build were:
 

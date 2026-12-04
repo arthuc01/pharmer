@@ -2,15 +2,15 @@
 
 ## Current evidence
 
-As of 2026-12-04, Windows Actions runs 56 and 57 passed the native build,
-regression tests, portable ZIP assembly, and isolated extracted-package smoke
-test. The development ZIP from [run 56](https://github.com/arthuc01/pharmer/actions/runs/47386014732)
-has artifact SHA-256 `4eaa7694fe64d3f332840490ada6c1a6d859ca518c009694efc1dd13b26b8bbf`.
+As of 2026-12-04, Windows Actions runs 56, 57 and 58 passed the native build, regression
+tests, portable ZIP assembly, and isolated extracted-package smoke test. The
+development ZIP from [run 58](https://github.com/arthuc01/pharmer/actions/runs/47388694876)
+has artifact SHA-256 `f8587deeca935f4a6b76f8a1b5061f83ddd9d5bd9db60443ccd5553e110b226a`.
 A fresh local Linux build in the pinned reference container passed all four CTest
 groups, including the timing-diagnostic test. Hosted Linux runs 55 through 58
 failed during apt setup, before compilation, as `snapshot.ubuntu.com` returned
-HTTP 500/502/503 errors. Run 58's Windows job was still building when this note
-was written. These Linux CI failures do not substitute for the successful local
+HTTP 500/502/503 errors. These Linux CI failures do not substitute for the
+successful local reference test, and they do not validate the hosted Linux job. These Linux CI failures do not substitute for the successful local
 reference test, and they do not validate the hosted Linux job.
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
