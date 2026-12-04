@@ -4,7 +4,7 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. GitHub Actions run 40 also passed Linux and Windows builds and
+on 2026-12-03. GitHub Actions run 48 also passed Linux and Windows builds and
 regression tests, Windows ZIP assembly, and the extracted-package smoke test
 with `PATH` restricted to the bundle and Windows system directory. The hosted
 extracted directory contained spaces and a non-ASCII character; the test ran
@@ -13,6 +13,12 @@ smoke test creates a query from the included phenol SDF, builds a database,
 searches it, checks result identity and RMSD, and exports SDF. The Python test
 also constructs and reloads a JSON query, inspects CLI help, and verifies that
 subprocess timeouts and native failure diagnostics preserve captured output.
+
+GitHub Actions run 47 built the pinned Linux image but exposed that the image
+lacked Python, which CMake requires for interpreter discovery and the test
+suite. The reference image now installs Python 3 from the pinned Ubuntu
+snapshot. Run 48 passed both Linux build/regression and the Windows package
+workflow. The local Linux reference build and CTest also passed 4/4 tests.
 
 On 2026-12-04, the latest local extracted Windows package was checked against
 the current `build-win/pharmer.exe` (SHA-256
