@@ -1,5 +1,6 @@
 """Check subprocess output handling in the benchmark harness."""
 
+import json
 import os
 from pathlib import Path
 import sys
@@ -8,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.benchmark import environment_info, run_measured
+from scripts.benchmark import environment_info, run_measured, save_report
 from scripts.compare_benchmark_reports import compare_reports
 from scripts import prepare_chembl_benchmark
 
@@ -44,6 +45,19 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertIn("total_memory_bytes", info)
         self.assertEqual(len(info["executable_sha256"]), 64)
         self.assertIn("benchmark_source_revision", info)
+
+    def test_report_checkpoint_is_valid_json_and_replaces_atomically(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "benchmark.json"
+            save_report(path, {"status": "running", "searches": []})
+            first = path.read_text(encoding="utf-8")
+            save_report(path, {"status": "complete", "searches": [1]})
+            second = path.read_text(encoding="utf-8")
+
+            self.assertEqual(json.loads(first)["status"], "running")
+            self.assertEqual(json.loads(second), {
+                "status": "complete", "searches": [1]})
+            self.assertFalse(path.with_suffix(".json.tmp").exists())
 
     def test_cross_platform_comparison_matches_hit_sets_and_rmsds(self):
         windows = self.report([

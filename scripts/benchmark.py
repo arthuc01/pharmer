@@ -195,6 +195,13 @@ def database_size(path: Path) -> int:
     return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
 
 
+def save_report(path: Path, report: dict) -> None:
+    """Atomically persist the latest benchmark progress and measurements."""
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="Licensed multi-record SDF")
@@ -230,6 +237,24 @@ def main() -> None:
     engine = Pharmer()
     databases = {}
     builds = []
+    searches = []
+    report_path = output / "benchmark.json"
+    report = {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "dataset": {"source": args.dataset_source, "license": args.dataset_license,
+                    "input_file": str(source), "input_sha256": sha256(source)},
+        "environment": environment_info(engine),
+        "settings": {"threads": args.threads, "repeats": args.repeats},
+        "status": "running",
+        "progress": {"phase": "database_build", "completed_databases": 0,
+                     "completed_searches": 0},
+        "databases": builds,
+        "searches": searches,
+        "thread_consistency": {},
+        "notes": ["CLI-reported search time includes query initialization; the original CLI does not expose them separately.",
+                  "Use real diverse, licensed SDF datasets for performance claims; generated fixture panels are smoke tests only."],
+    }
+    save_report(report_path, report)
     for threads in sorted(set(args.threads)):
         database = output / f"database_threads_{threads}"
         build = run_measured(
@@ -252,8 +277,11 @@ def main() -> None:
                        "molecules": build["molecules"],
                        "conformations": build["conformations"],
                        "size_bytes": build["size_bytes"]})
+        report["progress"] = {"phase": "database_build",
+                              "completed_databases": len(builds),
+                              "completed_searches": len(searches)}
+        save_report(report_path, report)
 
-    searches = []
     for query_path in queries:
         query_data = json.loads(query_path.read_text(encoding="utf-8"))
         feature_count = len(query_data.get("points", []))
@@ -281,6 +309,13 @@ def main() -> None:
                                  "cli_seconds": search["cli_seconds"],
                                  "stage_timings": search["stage_timings"],
                                  "peak_working_set_bytes": search["peak_working_set_bytes"]})
+                report["progress"] = {"phase": "search",
+                                      "completed_databases": len(builds),
+                                      "completed_searches": len(searches),
+                                      "current_query": str(query_path),
+                                      "current_threads": threads,
+                                      "current_repeat": repeat + 1}
+                save_report(report_path, report)
             if args.export_results:
                 export_path = output / f"{query_path.stem}_threads_{threads}.sdf"
                 exported = run_measured(
@@ -296,6 +331,7 @@ def main() -> None:
                     "peak_working_set_bytes": exported["peak_working_set_bytes"],
                     "file_size_bytes": export_path.stat().st_size if export_path.exists() else 0,
                 }
+                save_report(report_path, report)
 
     thread_consistency = {}
     for query_path in queries:
@@ -315,21 +351,12 @@ def main() -> None:
             "same_ranked_hit_identities_across_repeats_and_threads": same_identities,
             "rmsds_within_1e-5_across_repeats_and_threads": same_rmsd}
 
-    report = {
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "dataset": {"source": args.dataset_source, "license": args.dataset_license,
-                    "input_file": str(source), "input_sha256": sha256(source)},
-        "environment": environment_info(engine),
-        "settings": {"threads": args.threads, "repeats": args.repeats},
-        "databases": builds,
-        "searches": searches,
-        "thread_consistency": thread_consistency,
-        "notes": ["CLI-reported search time includes query initialization; the original CLI does not expose them separately.",
-                  "Use real diverse, licensed SDF datasets for performance claims; generated fixture panels are smoke tests only."],
-    }
-    (output / "benchmark.json").write_text(json.dumps(report, indent=2) + "\n",
-                                            encoding="utf-8")
-    print(json.dumps({"report": str(output / "benchmark.json"),
+    report["thread_consistency"] = thread_consistency
+    report["status"] = "complete"
+    report["progress"] = {"phase": "complete", "completed_databases": len(builds),
+                          "completed_searches": len(searches)}
+    save_report(report_path, report)
+    print(json.dumps({"report": str(report_path),
                       "databases": report["databases"],
                       "searches": len(searches)}, indent=2))
 

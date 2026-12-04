@@ -12,7 +12,11 @@ establish large-library performance or the 250,000-compound target.
 
 `scripts/benchmark.py` accepts a multi-record 3D SDF and one or more Pharmer
 JSON queries. It creates a separate database for each requested thread count
-and writes `benchmark.json` into a new output directory. The report records:
+and writes `benchmark.json` into a new output directory. It atomically saves
+an initial `running` report, then updates it after each database build and
+search. A completed run is marked `complete`; if the process is interrupted,
+the last saved report remains available with its progress fields. The report
+records:
 
 - Dataset source/version, licence and input hash; OS, architecture, processor,
   logical CPU count, installed memory, Python, benchmark source revision,
@@ -163,10 +167,12 @@ comparison is available yet.
 The Linux 8-thread run was attempted in the pinned Docker reference container.
 It read about 3.51 GB of the 4.54 GB SDF, then stopped making useful progress
 while waiting in Docker Desktop's `p9_client_rpc` path for the Windows bind
-mount. A separate 1 MB read from that mount and a `docker cp` staging attempt
-also stalled. No Linux million-scale build or search result is claimed. The
-existing cross-platform scientific and performance comparisons through
-249,466 molecules remain the Linux/Windows evidence for this release stage.
+mount. A separate 1 MB read from that mount and the first `docker cp` staging
+attempt also stalled. After restarting the container, a full staging copy to
+its local filesystem succeeded and a second Linux run was started. It has not
+yet produced a million-scale build or search result. The existing
+cross-platform scientific and performance comparisons through 249,466
+molecules remain the Linux/Windows evidence for this release stage.
 
 ## Dataset and interpretation
 
