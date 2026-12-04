@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 
 API = "https://www.ebi.ac.uk/chembl/api/data"
 LICENSE = "CC BY-SA 3.0"
-USER_AGENT = "PharmerPortable-benchmark-preparation/1.0"
+API_REQUEST_TIMEOUT = 90
 
 
 def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, str]:
@@ -61,9 +61,8 @@ def get_json(url: str) -> dict:
     last_error = None
     for attempt in range(4):
         try:
-            request = Request(url, headers={
-                "Accept": "application/json", "User-Agent": USER_AGENT})
-            with urlopen(request, timeout=25) as response:
+            request = Request(url, headers={"Accept": "application/json"})
+            with urlopen(request, timeout=API_REQUEST_TIMEOUT) as response:
                 return json.load(response)
         except (HTTPError, URLError, TimeoutError) as error:
             last_error = error
