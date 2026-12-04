@@ -29,8 +29,8 @@ incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
 with a restricted `PATH`. The current source's Windows build, tests, packaging
-and isolated-path smoke test passed in [Actions run 17](https://github.com/arthuc01/pharmer/actions/runs/47234989443).
-The pinned Linux reference build and regression tests also passed in run 17.
+and isolated-path smoke test passed in [Actions run 39](https://github.com/arthuc01/pharmer/actions/runs/47266466200).
+The pinned Linux reference build and regression tests also passed in run 39.
 That run extracted and tested the ZIP from a path containing spaces and a
 non-ASCII character, with `PATH` restricted to the package and Windows system
 directory. The ZIP is a development artifact, not a stable release.
