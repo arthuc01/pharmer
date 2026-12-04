@@ -253,6 +253,29 @@ larger pharmacophores, or multi-conformer behavior. Full JSON reports, the
 ChEMBL manifest, SDF, and indexes remain in ignored `build/` artifacts; the
 large molecular data is not committed.
 
+#### Additional 14-point self-query
+
+Pharmer generated a 14-point query from the first SDF record,
+`CHEMBL1884817` (query SHA-256
+`45436ed5d078b3d3a2b2595b0d70f04dc2345cade5e1c4b7afa424214e4cd2fb`). It
+returned the source compound as the sole hit (molecule ID 0, conformer 0) at
+RMSD `0.00066871679` on both platforms. All three repeats at 1, 4, and 8
+threads returned the same hit and RMSD.
+
+| Platform | Threads | Median search wall time |
+|---|---:|---:|
+| Windows x86-64 | 1 | 0.067 s |
+| Windows x86-64 | 4 | 0.069 s |
+| Windows x86-64 | 8 | 0.066 s |
+| Linux reference container | 1 | 0.888 s |
+| Linux reference container | 4 | 0.957 s |
+| Linux reference container | 8 | 1.330 s |
+
+Linux wall times include Docker Desktop access to the Windows-mounted database.
+The hit check expands the 50k evidence to a less selective self-match with a
+14-point query; it does not replace the broader directional and multi-conformer
+validation still pending.
+
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
 retain attribution, and check the licence of any separately derived data.

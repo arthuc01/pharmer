@@ -18,12 +18,13 @@ development work and do not imply a usable release.
 - Supported Unicode Windows package roots in the Python API with a temporary
   drive alias, normalized raw NT alias targets for MSYS2 paths, and added a
   packaged smoke test at a path containing spaces and a non-ASCII character.
-  The extracted ZIP passed that test in hosted Windows Actions run 16.
+  The extracted ZIP passed that test in hosted Windows Actions run 17.
 - Prepared and benchmarked a diverse 49,914-molecule ChEMBL 37 sample. Linux
   and Windows indexed all generated conformers and returned identical ranked
-  hits and RMSDs for the tested three-point query; Windows was measured at 1,
-  2, 4, and 8 threads. Dataset provenance and measurements are in
-  `docs/benchmarks.md`.
+  hits and RMSDs for the tested three-point query. A generated 14-point query
+  also returned its source molecule with identical RMSD on both platforms.
+  Windows was measured at 1, 2, 4, and 8 threads. Dataset provenance and
+  measurements are in `docs/benchmarks.md`.
 
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.

@@ -16,8 +16,8 @@ passed the Linux reference build and native Windows x86-64 build, regression
 suites, ZIP packaging, and isolated extracted-package test. A 49,914-molecule
 ChEMBL 37 benchmark returned identical ranked hits and RMSDs on Windows and
 Linux; Windows results also agreed at 1, 2, 4, and 8 threads. The Windows
-median search time for the tested
-selective three-point query was 0.072 s. Larger-query, multi-conformer, and
+median search time was 0.072 s for the selective three-point query; a 14-point
+self-query also matched exactly on both platforms. Larger-query, multi-conformer, and
 250,000-molecule validation remain incomplete; see
 [benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
 

@@ -165,8 +165,11 @@ p-aminobenzoate each return their source molecule in the seven-molecule panel.
 Windows and Linux agree on all hit identities and RMSDs within `1e-5`; the
 regression test asserts the complete ranked hit rows. The original 17-point
 ChEMBL query now returns molecule ID 0 at RMSD `0.00056639564` on both
-platforms, identically at one and two threads. This directly resolves the
-previous multi-vector self-match failures. Broader directional geometries,
+platforms, identically at one and two threads. The 49,914-molecule set's
+14-point self-query for its first compound also returns molecule ID 0 at RMSD
+`0.00066871679` on both platforms, identically at 1, 4, and 8 threads. The
+shared representative-vector fix resolves the earlier multi-vector self-match
+failures. Broader directional geometries,
 duplicate-coordinate cases, database integrity/versioning, ranking coverage,
 and the 250,000-compound performance target remain unvalidated.
 
