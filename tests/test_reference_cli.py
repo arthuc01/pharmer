@@ -54,6 +54,25 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertIn("1\tconformations", create.stdout)
             self.assertIn("1\tmolecules", create.stdout)
 
+            timed_environment = os.environ.copy()
+            timed_environment["PHARMER_TIMING"] = "1"
+            timed_search = subprocess.run(
+                [engine, "dbsearch", "-dbdir", str(database), "-in",
+                 str(FIXTURES / "phenol_query.json"), "-sort-rmsd"],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=120,
+                env=timed_environment,
+            )
+            self.assertIn("NumResults: 1", timed_search.stdout)
+            self.assertRegex(timed_search.stdout, r"(?m)^0,0\.000427")
+            self.assertEqual(
+                set(re.findall(r"PHARMER_TIMING ([a-z_]+)=", timed_search.stderr)),
+                {"database_load_seconds", "query_initialization_seconds",
+                 "search_execution_seconds", "result_export_seconds"},
+            )
+
             negative_query = json.loads(query_path.read_text(encoding="utf-8"))
             negative_query["points"][0]["name"] = "PositiveIon"
             negative_path = temp / "known negative.json"
