@@ -12,6 +12,7 @@ import hashlib
 from io import StringIO
 import json
 from pathlib import Path
+import random
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -138,7 +139,10 @@ def main() -> None:
     parser.add_argument("--page-size", type=int, default=100,
                         help="API page size, at most 1000 (default: 100)")
     parser.add_argument("--seed", type=int, default=1729,
-                        help="Diversity-picking and ETKDG seed (default: 1729)")
+                        help="Selection and ETKDG seed (default: 1729)")
+    parser.add_argument("--selection-strategy", choices=("maxmin", "catalog-random"),
+                        default="maxmin",
+                        help="Molecule selection method (default: maxmin)")
     parser.add_argument("--threads", type=int, default=1,
                         help="Parallel conformer workers (default: 1)")
     parser.add_argument("--expected-release", default="ChEMBL_37",
@@ -261,14 +265,16 @@ def main() -> None:
         "page_size": args.page_size,
         "count": args.count,
         "seed": args.seed,
-        "fingerprint": {"type": "Morgan", "radius": 2, "bits": 2048},
+        "selection_strategy": args.selection_strategy,
+        "fingerprint": ({"type": "Morgan", "radius": 2, "bits": 2048}
+                        if args.selection_strategy == "maxmin" else None),
     }
     record_by_id = {record[0]: record for record in records}
     if selection_path.is_file():
         selection = json.loads(selection_path.read_text(encoding="utf-8"))
         cached_parameters = selection.get("parameters")
         legacy_parameters = {key: value for key, value in selection_parameters.items()
-                             if key != "available_offsets"}
+                             if key not in ("available_offsets", "selection_strategy")}
         if cached_parameters != selection_parameters:
             if cached_parameters == legacy_parameters and available_offsets == offsets:
                 selection["parameters"] = selection_parameters
@@ -281,19 +287,24 @@ def main() -> None:
                 or any(chembl_id not in record_by_id for chembl_id in selected_ids)):
             raise SystemExit(f"Cached selection is incomplete or inconsistent: {selection_path}")
         selected = [record_by_id[chembl_id] for chembl_id in selected_ids]
-        print(f"Reused cached MaxMin selection of {len(selected)} molecules", flush=True)
+        print(f"Reused cached {args.selection_strategy} selection of {len(selected)} molecules",
+              flush=True)
     else:
-        generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
-        fingerprints = [generator.GetFingerprint(record[2]) for record in records]
-        picks = MaxMinPicker().LazyBitVectorPick(
-            fingerprints, len(fingerprints), args.count, seed=args.seed)
-        selected = [records[int(index)] for index in picks]
+        if args.selection_strategy == "maxmin":
+            generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+            fingerprints = [generator.GetFingerprint(record[2]) for record in records]
+            picks = MaxMinPicker().LazyBitVectorPick(
+                fingerprints, len(fingerprints), args.count, seed=args.seed)
+            selected = [records[int(index)] for index in picks]
+        else:
+            selected = random.Random(args.seed).sample(records, args.count)
         selection = {
             "parameters": selection_parameters,
             "selected_molecule_ids": [record[0] for record in selected],
         }
         selection_path.write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
-        print(f"Cached MaxMin selection of {len(selected)} molecules", flush=True)
+        print(f"Cached {args.selection_strategy} selection of {len(selected)} molecules",
+              flush=True)
 
     output.mkdir(parents=True)
     staging_sdf_path = output / ".selected_molecules.sdf"
@@ -362,7 +373,11 @@ def main() -> None:
                 "RDKit_molecular_weight_range": [150, 700],
                 "minimum_heavy_atoms": 8,
             },
-            "selection": "RDKit MaxMinPicker LazyBitVectorPick with Morgan radius 2, 2048 bits",
+            "selection": (
+                "RDKit MaxMinPicker LazyBitVectorPick with Morgan radius 2, 2048 bits"
+                if args.selection_strategy == "maxmin"
+                else "Python random.Random.sample over structures from evenly spaced ChEMBL pages"
+            ),
             "selection_seed": args.seed,
         },
         "3d_preparation": {

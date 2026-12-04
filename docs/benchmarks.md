@@ -60,9 +60,9 @@ the fallback to create an unpinned cache. Missing API pages are retried four
 times, fetched with four bounded workers, and persisted as failure markers so
 the exact available-page sample can be resumed and reproduced. A small
 sample was prepared successfully after earlier intermittent API errors. The
-helper samples pages across the molecule catalog with a deterministic query, filters for
-structures with canonical SMILES and molecular weight 150–700 Da, selects a
-Morgan-fingerprint-diverse subset with a fixed seed, and generates one 3D
+helper samples pages across the molecule catalog with a deterministic query,
+filters for structures with canonical SMILES, molecular weight 150–700 Da,
+and at least eight heavy atoms, then generates one 3D
 conformer per molecule using RDKit ETKDGv3 and MMFF optimization where
 parameters are available. `--threads N` parallelizes independently seeded
 conformer jobs while preserving the selected molecule order; molecule-level
@@ -70,9 +70,13 @@ embedding or serialization failures are recorded in the manifest and do not
 abort the whole sample. API page requests use retries and an extended timeout;
 pages still unavailable after retries are marked in the cache and skipped. The
 manifest reports requested and available offsets, while the helper checks that
-enough filtered candidates remain for the requested selection. Remove a
+enough filtered candidates remain for the requested selection. Selection
+defaults to the Morgan fingerprint MaxMin picker. For very large benchmark
+samples, `--selection-strategy catalog-random` uses a fixed Python random seed
+to sample from structures gathered across evenly spaced catalog pages; this
+avoids the long single-threaded MaxMin selection at high sample counts. Remove a
 `page_<offset>.failed.json` marker to retry that page. The exact MaxMin-selected
-ChEMBL ID order is cached with the API pages. To retry after an interrupted
+or catalog-random ChEMBL ID order is cached with the API pages. To retry after an interrupted
 or undersized candidate sweep, increase `--candidate-pages`; a larger grid
 reuses cached successful pages and fetches the additional offsets. To retry
 after an interrupted conformer run, move its incomplete output directory aside;
