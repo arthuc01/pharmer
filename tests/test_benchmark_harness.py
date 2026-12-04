@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.benchmark import environment_info, run_measured
+from scripts.compare_benchmark_reports import compare_reports
 from scripts import prepare_chembl_benchmark
 
 
@@ -22,6 +23,15 @@ class FakeEngine:
 
 
 class BenchmarkHarnessTests(unittest.TestCase):
+    @staticmethod
+    def report(hits, input_hash="input", query_hash="query"):
+        return {
+            "dataset": {"input_sha256": input_hash},
+            "environment": {"executable_sha256": "binary"},
+            "searches": [{"query_sha256": query_hash, "threads": 1,
+                           "repeat": 1, "feature_count": 3, "hits": hits}],
+        }
+
     def test_environment_report_captures_reproduction_details(self):
         info = environment_info(FakeEngine())
         self.assertTrue(info["os"])
@@ -30,6 +40,32 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertIn("total_memory_bytes", info)
         self.assertEqual(len(info["executable_sha256"]), 64)
         self.assertIn("benchmark_source_revision", info)
+
+    def test_cross_platform_comparison_matches_hit_sets_and_rmsds(self):
+        windows = self.report([
+            {"molecule_id": 0, "rmsd": 0.1},
+            {"molecule_id": 0, "rmsd": 0.3},
+            {"molecule_id": 4, "rmsd": 0.5},
+        ])
+        linux = self.report([
+            {"molecule_id": 4, "rmsd": 0.500001},
+            {"molecule_id": 0, "rmsd": 0.300001},
+            {"molecule_id": 0, "rmsd": 0.100001},
+        ])
+        comparison = compare_reports(windows, linux)
+        self.assertTrue(comparison["passed"], comparison)
+        query = comparison["queries"]["query"]
+        self.assertTrue(query["same_hit_molecules"])
+        self.assertTrue(query["same_conformer_hit_counts"])
+        self.assertTrue(query["rmsds_within_tolerance"])
+        self.assertFalse(query["same_rank_order"])
+
+    def test_cross_platform_comparison_rejects_hit_or_rmsd_differences(self):
+        windows = self.report([{"molecule_id": 0, "rmsd": 0.1}])
+        missing_hit = self.report([{"molecule_id": 1, "rmsd": 0.1}])
+        outside_tolerance = self.report([{"molecule_id": 0, "rmsd": 0.2}])
+        self.assertFalse(compare_reports(windows, missing_hit)["passed"])
+        self.assertFalse(compare_reports(windows, outside_tolerance)["passed"])
 
     def test_catalog_random_selection_is_seeded(self):
         records = [(f"CHEMBL{index}", str(index), None) for index in range(100)]

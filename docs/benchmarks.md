@@ -24,6 +24,12 @@ and writes `benchmark.json` into a new output directory. The report records:
   set, repeated runs and ranked-hit/RMSD consistency across thread counts.
 - Optional SDF export wall time, estimated export overhead and file size.
 
+`scripts/compare_benchmark_reports.py` compares reports only when they use the
+same input SDF hash and query hashes. It checks hit molecule IDs, the number of
+conformer hits per molecule, and RMSDs within a configurable tolerance
+(default `1e-5`). It also reports whether ranked molecule order agrees; order
+differences do not fail the comparison because equivalent hits can tie.
+
 The native CLI reports combined query initialization and search time, so the
 harness cannot separate those stages. Export overhead is estimated by
 subtracting a no-export search from a separate export search and should be
