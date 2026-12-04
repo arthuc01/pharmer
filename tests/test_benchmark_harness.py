@@ -119,6 +119,22 @@ class BenchmarkHarnessTests(unittest.TestCase):
         )
         self.assertEqual(len(result["stdout"]), 2_000_000)
         self.assertEqual(result["stderr"], "")
+        self.assertEqual(result["stage_timings"], {})
+
+    def test_stage_timing_diagnostics_are_captured(self):
+        result = run_measured(
+            FakeEngine(),
+            ["-c", "import os,sys; "
+             "print('PHARMER_TIMING database_load_seconds=1.25', file=sys.stderr); "
+             "print('PHARMER_TIMING search_execution_seconds=0.5', file=sys.stderr); "
+             "print(os.environ['PHARMER_TIMING'])"],
+            timeout=10,
+        )
+        self.assertEqual(result["stdout"].strip(), "1")
+        self.assertEqual(result["stage_timings"], {
+            "database_load_seconds": 1.25,
+            "search_execution_seconds": 0.5,
+        })
 
     def test_timeout_kills_subprocess(self):
         with self.assertRaisesRegex(TimeoutError, "benchmark timeout"):

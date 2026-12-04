@@ -129,12 +129,14 @@ def environment_info(engine: Pharmer) -> dict:
 def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dict:
     command = [engine.executable, *args]
     started = time.perf_counter()
+    child_environment = engine._environment()
+    child_environment["PHARMER_TIMING"] = "1"
     # File-backed pipes avoid deadlock when a broad query emits more results
     # than the platform's anonymous-pipe buffer can hold.
     with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
         process = subprocess.Popen(
             command, stdout=stdout_file, stderr=stderr_file,
-            env=engine._environment(), cwd=engine._bundle_root)
+            env=child_environment, cwd=engine._bundle_root)
         peak = None
         try:
             while process.poll() is None:
@@ -163,8 +165,14 @@ def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dic
     if value is not None:
         peak = max(peak or 0, value)
     match = re.search(r"^Time:\s*([0-9.]+)", stdout, re.MULTILINE)
+    stage_timings = {}
+    for line in stderr.splitlines():
+        timing = re.fullmatch(r"PHARMER_TIMING ([a-z_]+)=([0-9]+(?:\.[0-9]+)?)", line)
+        if timing:
+            stage_timings[timing.group(1)] = float(timing.group(2))
     return {"wall_seconds": wall,
             "cli_seconds": float(match.group(1)) if match else None,
+            "stage_timings": stage_timings,
             "peak_working_set_bytes": peak,
             "stdout": stdout,
             "stderr": stderr}
@@ -271,6 +279,7 @@ def main() -> None:
                                  "hits": hits,
                                  "wall_seconds": search["wall_seconds"],
                                  "cli_seconds": search["cli_seconds"],
+                                 "stage_timings": search["stage_timings"],
                                  "peak_working_set_bytes": search["peak_working_set_bytes"]})
             if args.export_results:
                 export_path = output / f"{query_path.stem}_threads_{threads}.sdf"
@@ -281,6 +290,7 @@ def main() -> None:
                 baseline = searches[-1]["wall_seconds"]
                 searches[-1]["result_export"] = {
                     "wall_seconds": exported["wall_seconds"],
+                    "stage_timings": exported["stage_timings"],
                     "estimated_export_overhead_seconds":
                         max(0.0, exported["wall_seconds"] - baseline),
                     "peak_working_set_bytes": exported["peak_working_set_bytes"],

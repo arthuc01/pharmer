@@ -19,9 +19,11 @@ and writes `benchmark.json` into a new output directory. The report records:
   executable path and executable SHA-256.
 - Molecule and conformation counts reported by Pharmer.
 - Database build wall time, index creation time, peak working set and size.
-- Search wall and CLI time, query point count/hash, hit identities, hit count,
-  unique matched molecule/conformer counts, molecule selectivity, peak working
-  set, repeated runs and ranked-hit/RMSD consistency across thread counts.
+- Search wall and CLI time, native stage timings for database loading, query
+  initialization, search execution and result export, query point count/hash,
+  hit identities, hit count, unique matched molecule/conformer counts, molecule
+  selectivity, peak working set, repeated runs and ranked-hit/RMSD consistency
+  across thread counts.
 - Optional SDF export wall time, estimated export overhead and file size.
 
 `scripts/compare_benchmark_reports.py` compares reports only when they use the
@@ -32,10 +34,15 @@ differences do not fail the cross-platform comparison because equivalent hits
 can tie. The comparison requires each platform's repeated and multithreaded
 consistency checks to pass.
 
-The native CLI reports combined query initialization and search time, so the
-harness cannot separate those stages. Export overhead is estimated by
-subtracting a no-export search from a separate export search and should be
-interpreted alongside the raw wall times.
+The harness sets `PHARMER_TIMING=1` for its child processes. Pharmer writes
+stage timings to stderr without changing result rows: `database_load_seconds`
+covers `loadDatabases()`, `query_initialization_seconds` covers query parsing
+and construction, `search_execution_seconds` covers `query.execute()`, and
+`result_export_seconds` covers text/SDF output. Wall time still measures the
+whole subprocess; the legacy CLI `Time:` value starts after database loading.
+The export stage is zero when output is not requested. For a separate export
+comparison, use the raw wall times together with the measured result export
+stage.
 
 Example (PowerShell):
 

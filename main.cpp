@@ -34,6 +34,8 @@
 #include "pharmerdb.h"
 #include "PharmerQuery.h"
 #include <iostream>
+#include <cstdlib>
+#include <cstring>
 #include <boost/shared_ptr.hpp>
 #include <boost/filesystem.hpp>
 #include <boost/thread.hpp>
@@ -539,6 +541,18 @@ static void loadDatabases(vector<vector<MolWeightDatabase> >& databases,
 	}
 }
 
+static bool pharmerTimingEnabled()
+{
+	const char* value = std::getenv("PHARMER_TIMING");
+	return value != NULL && value[0] != '\0' && std::strcmp(value, "0") != 0;
+}
+
+static void reportPharmerTiming(const char* stage, const Timer& timer)
+{
+	if (pharmerTimingEnabled())
+		cerr << "PHARMER_TIMING " << stage << "=" << timer.elapsed() << "\n";
+}
+
 //search the database
 static void handle_dbsearch_cmd()
 {
@@ -558,7 +572,9 @@ static void handle_dbsearch_cmd()
 	vector<vector<MolWeightDatabase> > databases(Database.size());
 	unsigned totalC = 0;
 	unsigned totalM = 0;
+	Timer databaseLoadTimer;
 	loadDatabases(databases, totalC, totalM);
+	reportPharmerTiming("database_load_seconds", databaseLoadTimer);
 
 	if (!Quiet)
 		cout << "Searching " << totalC << " conformations of " << totalM
@@ -614,6 +630,7 @@ static void handle_dbsearch_cmd()
 			exit(-1);
 		}
 
+		Timer queryInitializationTimer;
 		PharmerQuery query(databases, qfile,
 				filesystem::path(inputFiles[i]).extension().string(), params,
 				NThreads * databases.size());
@@ -624,11 +641,15 @@ static void handle_dbsearch_cmd()
 			cerr << err << "\n";
 			exit(-1);
 		}
+		reportPharmerTiming("query_initialization_seconds", queryInitializationTimer);
 		if (ShowQuery)
 			query.print(cout);
 
+		Timer searchExecutionTimer;
 		query.execute(); //blocking
+		reportPharmerTiming("search_execution_seconds", searchExecutionTimer);
 
+		Timer resultExportTimer;
 		if (Print) //dump to stdout
 		{
 			query.outputData(dparams, cout);
@@ -669,6 +690,7 @@ static void handle_dbsearch_cmd()
 				query.outputMols(out);
 			}
 		}
+		reportPharmerTiming("result_export_seconds", resultExportTimer);
 
 		cout << "NumResults: " << query.numResults() << "\n";
 	}
