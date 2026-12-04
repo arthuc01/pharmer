@@ -121,6 +121,22 @@ services documentation](https://chembl.gitbook.io/chembl-interface-documentation
 describes the paginated API, and the [ChEMBL site](https://www.ebi.ac.uk/chembl/)
 states its current license.
 
+## Catalog-wide 998k sample (2026-12-04)
+
+The preparation helper sampled the pinned ChEMBL 37 release (release date
+2026-05-01) across its molecule catalog. Of 2,000 requested evenly spaced API
+pages, 1,801 were available; 199 failed after retries with server errors and
+are recorded in the cache and manifest. The available pages yielded 1,703,703
+candidate structures after the documented filters. Fixed-seed catalog-random
+selection and ETKDGv3 produced 998,071 unique molecules with one conformer each;
+1,929 selected structures failed embedding. RDKit 2026.09.2 and MMFF optimization
+where parameters were available were used. The SDF is 4,541,012,010 bytes with
+SHA-256 `32ee9651da2d419aea2f31749881655906116069f76e35d88f151dd78d82054b`.
+The manifest records the source release, filters, page offsets, unavailable
+pages, failures, seed, settings, and license. This generated dataset remains
+outside Git. Its Windows 8-thread database benchmark is in progress; no
+million-scale construction or search timing is reported yet.
+
 ## Dataset and interpretation
 
 ### Initial real-chemistry run (2026-12-03)
