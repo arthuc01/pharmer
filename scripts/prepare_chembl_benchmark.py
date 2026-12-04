@@ -81,6 +81,11 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def select_catalog_random(records: list, count: int, seed: int) -> list:
+    """Select a reproducible subset from the catalog-wide candidate pool."""
+    return random.Random(seed).sample(records, count)
+
+
 def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, list[dict]]:
     """Load sampled API pages, recording isolated failures for reproducible retries."""
     pages = {}
@@ -297,7 +302,7 @@ def main() -> None:
                 fingerprints, len(fingerprints), args.count, seed=args.seed)
             selected = [records[int(index)] for index in picks]
         else:
-            selected = random.Random(args.seed).sample(records, args.count)
+            selected = select_catalog_random(records, args.count, args.seed)
         selection = {
             "parameters": selection_parameters,
             "selected_molecule_ids": [record[0] for record in selected],

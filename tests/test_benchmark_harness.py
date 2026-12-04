@@ -22,6 +22,16 @@ class FakeEngine:
 
 
 class BenchmarkHarnessTests(unittest.TestCase):
+    def test_catalog_random_selection_is_seeded(self):
+        records = [(f"CHEMBL{index}", str(index), None) for index in range(100)]
+        first = prepare_chembl_benchmark.select_catalog_random(records, 25, 1729)
+        second = prepare_chembl_benchmark.select_catalog_random(records, 25, 1729)
+        other_seed = prepare_chembl_benchmark.select_catalog_random(records, 25, 1730)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, other_seed)
+        self.assertEqual(len(first), 25)
+        self.assertEqual(len({record[0] for record in first}), 25)
+
     def test_chembl_page_cache_records_and_reuses_failures(self):
         def fake_get_json(url):
             if "offset=2" in url:
