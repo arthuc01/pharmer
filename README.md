@@ -16,12 +16,16 @@ x86-64 build, regression suites, ZIP packaging, and isolated extracted-package
 test. A fresh pinned Linux reference build and CTest suite passed locally;
 hosted Linux runs 55 through 58 could not fetch the pinned Ubuntu snapshot and
 stopped before compilation. A 249,466-molecule ChEMBL 37 benchmark returned
-identical hit identities, ranking, conformer-hit
-counts and RMSDs for three- and 21-point queries on Windows and Linux. Warm
-searches were under one minute, but the first Windows one-thread three-point
-invocation took 497.6 s wall time while loading the large database. Larger
-diverse multi-conformer and million-molecule validation remain incomplete; see
-[benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
+identical hit identities, ranking, conformer-hit counts and RMSDs for three-
+and 21-point queries on Windows and Linux. A 998,071-molecule ChEMBL sample
+was also measured on Windows: warm three-point searches took 0.58–0.81 s and
+the 21-point query took 0.11–0.17 s with eight threads. Its 93.22 GiB index
+took about 2 h 45 min to build, and the first cold three-point search took
+91.94 s. The matching million-scale Linux benchmark could not complete because
+Docker Desktop's file bridge and container storage failed. Diverse
+multi-conformer and cross-platform million-molecule validation remain
+incomplete; see [benchmarks](docs/benchmarks.md) and
+[validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
 Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*
