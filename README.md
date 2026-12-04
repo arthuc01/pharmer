@@ -11,12 +11,15 @@ vector as indexed target points, restoring the three previously missing full
 self-hits. The 17-point ChEMBL self-query also matches on both platforms with
 one and two search threads. A separate 14-point ChEMBL query now also returns
 its source molecule from the 9,987-record database on both platforms after a
-64-bit direction-mask fix. Actions run 14 passed the Linux reference build,
-Windows x86-64 build, regression suites, ZIP packaging, and isolated extracted-
-package smoke test under a Unicode package path. The ZIP artifact is available
-from [run 14](https://github.com/arthuc01/pharmer/actions/runs/47206372993).
-Broader scientific validation and representative large-library benchmarks
-remain incomplete.
+64-bit direction-mask fix. [Actions run 16](https://github.com/arthuc01/pharmer/actions/runs/47223345869)
+passed the Linux reference build and native Windows x86-64 build, regression
+suites, ZIP packaging, and isolated extracted-package test. A 49,914-molecule
+ChEMBL 37 benchmark returned identical ranked hits and RMSDs on Windows and
+Linux; Windows results also
+agreed at 1, 2, 4, and 8 threads. The Windows median search time for the tested
+selective three-point query was 0.072 s. Larger-query, multi-conformer, and
+250,000-molecule validation remain incomplete; see [benchmarks](docs/benchmarks.md)
+and [validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
 Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*

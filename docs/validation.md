@@ -4,7 +4,7 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. GitHub Actions run 14 also passed Linux and Windows builds and
+on 2026-12-03. GitHub Actions run 16 also passed Linux and Windows builds and
 regression tests, Windows ZIP assembly, and the extracted-package smoke test
 with `PATH` restricted to the bundle and Windows system directory. The hosted
 extracted directory contained spaces and a non-ASCII character; the test ran
@@ -143,11 +143,17 @@ cross-platform database incompatibility. These results establish agreement
 for these fixtures only; they do not prove equivalence across all molecules or
 query types.
 
-Additional ChEMBL 37 sets contain 995 and 9,987 unique molecules, each with
-one conformer per molecule. On the larger set, a three-point query produced
-the same 407 ranked hit identities and exact RMSDs on Windows and Linux,
-including consistent results with 1 and 2 threads. The 995-molecule set's original 17-point self-query missed on both
-platforms. Source tracing found a mismatch: database triplets encode the average of a
+Additional ChEMBL 37 sets contain 995, 9,987, and 49,914 unique molecules,
+each with one conformer per molecule. On the 9,987-molecule set, a three-point
+query produced the same 407 ranked hit identities and exact RMSDs on Windows
+and Linux, including consistent results with 1 and 2 threads. On the
+49,914-molecule set, both platforms indexed all 49,914 generated conformers
+and returned the same 877 ranked conformer hits across 788 molecules with
+exactly matching RMSDs. Windows repeated results were consistent at 1, 2, 4,
+and 8 threads. RDKit's strict sanitizer rejected three SDF records, but
+Pharmer's Open Babel path indexed all records on both platforms. The
+995-molecule set's original 17-point self-query missed on both platforms.
+Source tracing found a mismatch: database triplets encode the average of a
 multi-vector donor/acceptor point (except `Aromatic`, whose opposite vectors
 represent an unoriented plane), while query triplets used only the first
 vector. `PharmaPoint::matchingVector()` now supplies the same representative
@@ -174,14 +180,16 @@ values. After the fix, the query returns molecule ID 0 at RMSD
 `0.00050069334` on both platforms using the 9,987-record databases, identically
 with one and two threads. The three feature-panel self-hits and this larger
 query now pass. Broader directional geometries, duplicate-coordinate cases,
-database integrity/versioning, ranking coverage and the 250,000-compound
+database integrity and versioning, ranking coverage across additional queries,
+multiple conformers in a diverse large library, and the 250,000-compound
 performance target remain unvalidated.
 
 Remaining before a stable release: broaden directional-boundary coverage;
 exercise duplicate-coordinate feature cases independently; decide whether the
 database format can gain integrity/version metadata without breaking
-compatibility; broaden ranking and thread-consistency cases; validate CI on the
-latest source commit; and publish representative real-library benchmark
-results.
+compatibility; broaden ranking and thread-consistency cases; test larger
+queries and multi-conformer screening against diverse chemistry; measure
+diverse 250k/1m library sizes where feasible; validate CI on the latest source
+commit; and publish a portable release only after its validation gates pass.
 No stable release should be made until the remaining validation is resolved or
 clearly bounded and documented.

@@ -211,6 +211,48 @@ are not a fair platform comparison. The 8-thread build was not faster than the
 query; they do not establish 250,000-compound throughput. Full reports and
 indexes remain in ignored `build/` and `build-win/` directories.
 
+### ChEMBL 37 near-50k cross-platform run (2026-12-04)
+
+The diverse sample helper selected 50,000 ChEMBL IDs from 120 catalog pages
+(page size 1,000; seed 1729) and produced 49,914 ETKDGv3 conformers after
+MMFF optimization where parameters were available. Embedding failed for 86
+structures; the manifest records those IDs. RDKit 2026.09.2 parsed 49,911
+records with its strict sanitizer, while Pharmer successfully indexed all
+49,914 records on both platforms. The SDF is 216,822,805 bytes with SHA-256
+`f3d50838a3868d0223484892026e8a07d914d9382d6ee2b4ef78889e587dec4d`.
+
+The three-point query (`chembl37-query-3pt.json`, SHA-256
+`d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`)
+returned 877 conformer hits across 788 molecules (1.5787% molecule
+selectivity). The ranked hit identities and RMSDs matched exactly between
+Windows and Linux. On Windows, all hit identities and RMSDs were consistent
+across 1, 2, 4, and 8 threads and three repeats per setting. Linux completed
+three repeats at one thread with the same results.
+
+| Platform | Threads | Build wall time | Database size | Peak build working set | Median search wall time | Median CLI time | Export wall time |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 277.166 s | 4,597,392,210 B | 1,267,716,096 B | 0.072 s | 0.010 s | 1.191 s* |
+| Windows x86-64 | 2 | 381.046 s | 4,597,371,730 B | 1,268,568,064 B | 0.074 s | 0.010 s | 0.139 s |
+| Windows x86-64 | 4 | 397.424 s | 4,597,371,730 B | 1,268,551,680 B | 0.073 s | 0.010 s | 0.135 s |
+| Windows x86-64 | 8 | 405.469 s | 4,597,371,730 B | 1,268,973,568 B | 0.074 s | 0.010 s | 0.135 s |
+| Linux reference container | 1 | 674.050 s | 4,581,966,627 B | 1,269,784,576 B | 12.242 s | 0.020 s | 3.923 s |
+
+Search wall times are medians of three no-export subprocess runs. The CLI time
+includes query initialization and search; the larger Linux wall time includes
+Docker Desktop access to the Windows-mounted database and is not comparable to
+native Windows wall time. Linux export also writes through that mount. The
+single Windows export for one thread was a cold outlier (`1.191 s`); its other
+thread-count exports were approximately `0.14 s`. Export sizes were 2,272,519
+bytes on Windows and 2,200,688 bytes on Linux. Database page layouts and sizes
+differ by platform, so build and search each database on the same platform.
+
+The Windows search wall time for this selective 50k query was under 0.1 s,
+which is encouraging for the initial screening use case. This single query,
+one-conformer-per-molecule dataset does not validate 250k screening time,
+larger pharmacophores, or multi-conformer behavior. Full JSON reports, the
+ChEMBL manifest, SDF, and indexes remain in ignored `build/` artifacts; the
+large molecular data is not committed.
+
 ChEMBL is one suitable source for openly licensed molecular structures. It is
 distributed under CC BY-SA 3.0; cite the exact release and ChEMBL publication,
 retain attribution, and check the licence of any separately derived data.
