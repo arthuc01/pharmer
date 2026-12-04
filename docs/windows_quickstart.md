@@ -3,8 +3,10 @@
 The dependency-closed ZIP is assembled by the Windows CI workflow. Its current
 build passed on a clean GitHub Windows runner, including an extracted-package
 smoke test with Pharmer DLL lookup restricted to the package and Windows
-system directory. The [run 14 artifact](https://github.com/arthuc01/pharmer/actions/runs/47206372993)
-is a development build; no stable release has been published.
+system directory. Download the development ZIP from
+[Actions run 17](https://github.com/arthuc01/pharmer/actions/runs/47234989443).
+Its SHA-256 is `8685bfce31fe6d3eeb35ba87e031884d190727958679e6537a5482573cf482b0`;
+no stable release has been published.
 
 Use the ZIP artifact from a successful Windows CI run:
 
