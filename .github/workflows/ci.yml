@@ -46,6 +46,8 @@ jobs:
             mingw-w64-ucrt-x86_64-zlib
             mingw-w64-ucrt-x86_64-libxml2
             mingw-w64-ucrt-x86_64-curl
+      - name: Verify locked UCRT64 package versions
+        run: python scripts/verify_msys2_lock.py
       - name: Build pinned Open Babel 2.4.1
         run: bash scripts/build_openbabel2_windows.sh
       - name: Configure native Windows build

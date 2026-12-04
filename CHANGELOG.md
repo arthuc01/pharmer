@@ -9,6 +9,9 @@ development work and do not imply a usable release.
 - The portable Windows packager now fails if required Pharmer, Open Babel,
   Boost, Eigen, JsonCpp, zlib, GCC runtime, or winpthreads licence files are
   missing. It also requires a nonempty MSYS2 UCRT64 package-version manifest.
+- Captured the 69-package UCRT64 set from the validated Windows build in
+  `ci/msys2-ucrt64.lock`; CI compares the installed package set to this lock
+  immediately after environment setup and before compiling Open Babel.
 - Made benchmark reports durable during long runs: the harness now atomically
   checkpoints metadata, completed database builds and search results, and marks
   successful runs `complete`. The Windows benchmark harness tests pass with
