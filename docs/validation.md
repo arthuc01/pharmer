@@ -168,6 +168,10 @@ and returned the same 877 ranked conformer hits across 788 molecules with
 exactly matching RMSDs. Windows repeated results were consistent at 1, 2, 4,
 and 8 threads. RDKit's strict sanitizer rejected three SDF records, but
 Pharmer's Open Babel path indexed all records on both platforms. The
+new report comparator was also run against the saved Windows and Linux
+49,914-molecule reports on 2026-12-04. It passed with matching input hashes,
+788 hit molecules, matching conformer-hit counts, exact RMSDs (maximum delta
+0), and successful thread-consistency checks on both reports. The
 995-molecule set's original 17-point self-query missed on both platforms.
 Source tracing found a mismatch: database triplets encode the average of a
 multi-vector donor/acceptor point (except `Aromatic`, whose opposite vectors
