@@ -28,10 +28,25 @@ def _hits_by_molecule(run: dict) -> dict[int, list[float]]:
     return hits
 
 
+def _thread_checks_by_query(report: dict) -> dict[str, dict]:
+    path_to_hash = {
+        run.get("query"): run.get("query_sha256")
+        for run in report.get("searches", []) if run.get("query")
+    }
+    checks = {}
+    for query_path, result in report.get("thread_consistency", {}).items():
+        query_hash = path_to_hash.get(query_path)
+        if query_hash:
+            checks[query_hash] = result
+    return checks
+
+
 def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict:
     """Compare molecular hit sets and per-molecule conformer RMSDs."""
     windows_runs = _baseline_by_query(windows)
     linux_runs = _baseline_by_query(linux)
+    windows_thread_checks = _thread_checks_by_query(windows)
+    linux_thread_checks = _thread_checks_by_query(linux)
     windows_queries, linux_queries = set(windows_runs), set(linux_runs)
     query_results = {}
     for query_hash in sorted(windows_queries | linux_queries):
@@ -53,6 +68,14 @@ def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict
         ]
         order_windows = [int(hit["molecule_id"]) for hit in win_run.get("hits", [])]
         order_linux = [int(hit["molecule_id"]) for hit in lin_run.get("hits", [])]
+        thread_consistency = {}
+        for platform, checks in (("windows", windows_thread_checks),
+                                 ("linux", linux_thread_checks)):
+            check = checks.get(query_hash)
+            thread_consistency[platform] = bool(
+                check
+                and check.get("same_ranked_hit_identities_across_repeats_and_threads")
+                and check.get("rmsds_within_1e-5_across_repeats_and_threads"))
         query_results[query_hash] = {
             "query_present_on_both": True,
             "feature_count": win_run.get("feature_count"),
@@ -66,6 +89,8 @@ def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict
                 and all(delta <= tolerance for delta in deltas)),
             "maximum_rmsd_delta": max(deltas, default=0.0),
             "same_rank_order": order_windows == order_linux,
+            "windows_thread_consistency": thread_consistency["windows"],
+            "linux_thread_consistency": thread_consistency["linux"],
             "windows_only_molecule_ids": sorted(win_ids - lin_ids)[:50],
             "linux_only_molecule_ids": sorted(lin_ids - win_ids)[:50],
         }
@@ -79,6 +104,8 @@ def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict
                 and result.get("same_hit_molecules")
                 and result.get("same_conformer_hit_counts")
                 and result.get("rmsds_within_tolerance")
+                and result.get("windows_thread_consistency")
+                and result.get("linux_thread_consistency")
                 for result in query_results.values()))
     return {
         "passed": passed,

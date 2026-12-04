@@ -28,8 +28,12 @@ class BenchmarkHarnessTests(unittest.TestCase):
         return {
             "dataset": {"input_sha256": input_hash},
             "environment": {"executable_sha256": "binary"},
-            "searches": [{"query_sha256": query_hash, "threads": 1,
+            "searches": [{"query": "query", "query_sha256": query_hash, "threads": 1,
                            "repeat": 1, "feature_count": 3, "hits": hits}],
+            "thread_consistency": {"query": {
+                "same_ranked_hit_identities_across_repeats_and_threads": True,
+                "rmsds_within_1e-5_across_repeats_and_threads": True,
+            }},
         }
 
     def test_environment_report_captures_reproduction_details(self):
@@ -64,8 +68,12 @@ class BenchmarkHarnessTests(unittest.TestCase):
         windows = self.report([{"molecule_id": 0, "rmsd": 0.1}])
         missing_hit = self.report([{"molecule_id": 1, "rmsd": 0.1}])
         outside_tolerance = self.report([{"molecule_id": 0, "rmsd": 0.2}])
+        inconsistent_threads = self.report([{"molecule_id": 0, "rmsd": 0.1}])
+        inconsistent_threads["thread_consistency"]["query"][
+            "same_ranked_hit_identities_across_repeats_and_threads"] = False
         self.assertFalse(compare_reports(windows, missing_hit)["passed"])
         self.assertFalse(compare_reports(windows, outside_tolerance)["passed"])
+        self.assertFalse(compare_reports(windows, inconsistent_threads)["passed"])
 
     def test_catalog_random_selection_is_seeded(self):
         records = [(f"CHEMBL{index}", str(index), None) for index in range(100)]

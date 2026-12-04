@@ -28,7 +28,9 @@ and writes `benchmark.json` into a new output directory. The report records:
 same input SDF hash and query hashes. It checks hit molecule IDs, the number of
 conformer hits per molecule, and RMSDs within a configurable tolerance
 (default `1e-5`). It also reports whether ranked molecule order agrees; order
-differences do not fail the comparison because equivalent hits can tie.
+differences do not fail the cross-platform comparison because equivalent hits
+can tie. The comparison requires each platform's repeated and multithreaded
+consistency checks to pass.
 
 The native CLI reports combined query initialization and search time, so the
 harness cannot separate those stages. Export overhead is estimated by
