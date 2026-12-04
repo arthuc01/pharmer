@@ -94,9 +94,11 @@ class BenchmarkHarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             cache = Path(temporary)
             with patch.object(prepare_chembl_benchmark, "get_json", fake_get_json):
-                pages, failures = prepare_chembl_benchmark.load_pages(
+                available_offsets, failures = prepare_chembl_benchmark.load_pages(
                     cache, [1, 2, 3], {"limit": 1})
-            self.assertEqual(sorted(pages), [1, 3])
+            self.assertEqual(available_offsets, [1, 3])
+            self.assertTrue((cache / "page_1.json").is_file())
+            self.assertTrue((cache / "page_3.json").is_file())
             self.assertEqual([failure["offset"] for failure in failures], [2])
             self.assertTrue((cache / "page_2.failed.json").is_file())
 
@@ -104,9 +106,9 @@ class BenchmarkHarnessTests(unittest.TestCase):
                 self.fail("cached page or failure marker triggered a new request")
 
             with patch.object(prepare_chembl_benchmark, "get_json", unexpected_request):
-                pages_again, failures_again = prepare_chembl_benchmark.load_pages(
+                offsets_again, failures_again = prepare_chembl_benchmark.load_pages(
                     cache, [1, 2, 3], {"limit": 1})
-            self.assertEqual(sorted(pages_again), [1, 3])
+            self.assertEqual(offsets_again, [1, 3])
             self.assertEqual(failures_again, failures)
 
     def test_large_subprocess_output_does_not_block(self):

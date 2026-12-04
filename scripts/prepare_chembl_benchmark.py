@@ -86,16 +86,16 @@ def select_catalog_random(records: list, count: int, seed: int) -> list:
     return random.Random(seed).sample(records, count)
 
 
-def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, list[dict]]:
-    """Load sampled API pages, recording isolated failures for reproducible retries."""
-    pages = {}
+def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[list[int], list[dict]]:
+    """Fetch sampled API pages and return cached offsets, not parsed page data."""
+    available_offsets = set()
     unavailable = []
     pending = []
     for offset in offsets:
         page_path = cache_dir / f"page_{offset}.json"
         failure_path = cache_dir / f"page_{offset}.failed.json"
         if page_path.is_file():
-            pages[offset] = json.loads(page_path.read_text(encoding="utf-8"))
+            available_offsets.add(offset)
             continue
         if failure_path.is_file():
             failure = json.loads(failure_path.read_text(encoding="utf-8"))
@@ -110,7 +110,7 @@ def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, 
         except RuntimeError as error:
             return offset, None, str(error)
 
-    completed = len(pages) + len(unavailable)
+    completed = len(available_offsets) + len(unavailable)
     with ThreadPoolExecutor(max_workers=API_DOWNLOAD_WORKERS) as executor:
         futures = [executor.submit(fetch, offset) for offset in pending]
         for future in as_completed(futures):
@@ -127,10 +127,10 @@ def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, 
                 continue
             page_path = cache_dir / f"page_{offset}.json"
             page_path.write_text(json.dumps(page), encoding="utf-8")
-            pages[offset] = page
+            available_offsets.add(offset)
             print(f"Fetched {completed}/{len(offsets)} ChEMBL pages (offset {offset})",
                   flush=True)
-    return pages, unavailable
+    return sorted(available_offsets), unavailable
 
 
 def main() -> None:
@@ -238,11 +238,12 @@ def main() -> None:
         cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
     elif not cached_metadata:
         cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
-    pages, unavailable_pages = load_pages(cache_dir, offsets, query)
-    available_offsets = sorted(pages)
+    available_offsets, unavailable_pages = load_pages(cache_dir, offsets, query)
 
     molecules_by_id = {}
-    for page in pages.values():
+    for offset in available_offsets:
+        page_path = cache_dir / f"page_{offset}.json"
+        page = json.loads(page_path.read_text(encoding="utf-8"))
         for record in page.get("molecules", []):
             structure = record.get("molecule_structures") or {}
             chembl_id = record.get("molecule_chembl_id")
@@ -255,7 +256,7 @@ def main() -> None:
         mol = Chem.MolFromSmiles(smiles)
         if (mol is not None and mol.GetNumHeavyAtoms() >= 8
                 and 150 <= Descriptors.MolWt(mol) <= 700):
-            records.append((chembl_id, smiles, mol))
+            records.append((chembl_id, smiles))
     if len(records) < args.count:
         raise SystemExit(
             f"Only {len(records)} usable candidate structures; need {args.count}. "
@@ -297,7 +298,10 @@ def main() -> None:
     else:
         if args.selection_strategy == "maxmin":
             generator = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
-            fingerprints = [generator.GetFingerprint(record[2]) for record in records]
+            fingerprints = [
+                generator.GetFingerprint(Chem.MolFromSmiles(record[1]))
+                for record in records
+            ]
             picks = MaxMinPicker().LazyBitVectorPick(
                 fingerprints, len(fingerprints), args.count, seed=args.seed)
             selected = [records[int(index)] for index in picks]
@@ -317,7 +321,7 @@ def main() -> None:
     processing_failures = []
     selected_ids = []
     tasks = ((index, chembl_id, smiles, release, args.seed)
-             for index, (chembl_id, smiles, _) in enumerate(selected))
+             for index, (chembl_id, smiles) in enumerate(selected))
     with staging_sdf_path.open("w", encoding="utf-8", newline="") as sdf_stream:
         if args.threads == 1:
             results = map(_embed_record, tasks)
