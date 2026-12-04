@@ -6,7 +6,7 @@ Git; the adjacent manifest records the exact subset and preparation settings.
 """
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import hashlib
 from io import StringIO
@@ -21,6 +21,7 @@ from urllib.request import Request, urlopen
 API = "https://www.ebi.ac.uk/chembl/api/data"
 LICENSE = "CC BY-SA 3.0"
 API_REQUEST_TIMEOUT = 90
+API_DOWNLOAD_WORKERS = 4
 
 
 def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, str]:
@@ -83,6 +84,7 @@ def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, 
     """Load sampled API pages, recording isolated failures for reproducible retries."""
     pages = {}
     unavailable = []
+    pending = []
     for offset in offsets:
         page_path = cache_dir / f"page_{offset}.json"
         failure_path = cache_dir / f"page_{offset}.failed.json"
@@ -93,20 +95,35 @@ def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, 
             failure = json.loads(failure_path.read_text(encoding="utf-8"))
             unavailable.append(failure)
             continue
+        pending.append(offset)
+
+    def fetch(offset: int) -> tuple[int, dict | None, str | None]:
         page_query = dict(query, offset=offset)
         try:
-            page = get_json(f"{API}/molecule.json?{urlencode(page_query)}")
+            return offset, get_json(f"{API}/molecule.json?{urlencode(page_query)}"), None
         except RuntimeError as error:
-            failure = {"offset": offset, "error": str(error)}
-            failure_path.write_text(json.dumps(failure, indent=2) + "\n", encoding="utf-8")
-            unavailable.append(failure)
-            print(f"Skipping unavailable ChEMBL page at offset {offset}; "
-                  f"failure saved to {failure_path}", flush=True)
-            continue
-        page_path.write_text(json.dumps(page), encoding="utf-8")
-        pages[offset] = page
-        print(f"Fetched {len(pages)}/{len(offsets)} ChEMBL pages (offset {offset})",
-              flush=True)
+            return offset, None, str(error)
+
+    completed = len(pages) + len(unavailable)
+    with ThreadPoolExecutor(max_workers=API_DOWNLOAD_WORKERS) as executor:
+        futures = [executor.submit(fetch, offset) for offset in pending]
+        for future in as_completed(futures):
+            offset, page, error = future.result()
+            completed += 1
+            if error is not None:
+                failure = {"offset": offset, "error": error}
+                failure_path = cache_dir / f"page_{offset}.failed.json"
+                failure_path.write_text(
+                    json.dumps(failure, indent=2) + "\n", encoding="utf-8")
+                unavailable.append(failure)
+                print(f"Skipping unavailable ChEMBL page at offset {offset}; "
+                      f"failure saved to {failure_path}", flush=True)
+                continue
+            page_path = cache_dir / f"page_{offset}.json"
+            page_path.write_text(json.dumps(page), encoding="utf-8")
+            pages[offset] = page
+            print(f"Fetched {completed}/{len(offsets)} ChEMBL pages (offset {offset})",
+                  flush=True)
     return pages, unavailable
 
 

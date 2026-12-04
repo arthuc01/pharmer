@@ -56,7 +56,9 @@ and fails if the API reports a release other than the pinned `ChEMBL_37`. If
 the status endpoint is unavailable during a resume, it may use existing cache
 metadata only when that metadata is already pinned to the requested release;
 the manifest records that the live status check was unavailable. It never uses
-the fallback to create an unpinned cache. A small
+the fallback to create an unpinned cache. Missing API pages are retried four
+times, fetched with four bounded workers, and persisted as failure markers so
+the exact available-page sample can be resumed and reproduced. A small
 sample was prepared successfully after earlier intermittent API errors. The
 helper samples pages across the molecule catalog with a deterministic query, filters for
 structures with canonical SMILES and molecular weight 150–700 Da, selects a
