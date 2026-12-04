@@ -25,6 +25,8 @@ generated query: molecule ID 0 at RMSD `0.0005121404`. The database was created
 with the current Windows build from ChEMBL 37 record `CHEMBL588828`; the pinned
 Linux reference returned the same ID and RMSD. This validates the package
 executable against that query and fixture, not the full 250,000-record library.
+The full local Windows CTest suite also passed on this date (4/4 tests), with
+the direct CLI tests pointed to the ASCII-path Open Babel runtime tree.
 
 Expected observed result for the phenol query:
 
