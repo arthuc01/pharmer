@@ -14,20 +14,31 @@ RUN sed -i \
         -e "s|http://archive.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/|g" \
         -e "s|http://security.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/${UBUNTU_SNAPSHOT}/|g" \
         /etc/apt/sources.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        cmake \
-        git \
-        libboost-all-dev \
-        libcgicc-dev \
-        libcurl4-openssl-dev \
-        libeigen3-dev \
-        libfcgi-dev \
-        libgoogle-perftools-dev \
-        libxml2-dev \
-        pkg-config \
-        zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && for attempt in 1 2 3 4 5; do \
+        if apt-get -o Acquire::Retries=3 update && \
+            apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            git \
+            libboost-chrono-dev \
+            libboost-date-time-dev \
+            libboost-filesystem-dev \
+            libboost-iostreams-dev \
+            libboost-serialization-dev \
+            libboost-system-dev \
+            libboost-thread-dev \
+            libcurl4-openssl-dev \
+            libeigen3-dev \
+            libxml2-dev \
+            pkg-config \
+            zlib1g-dev; then \
+            break; \
+        fi; \
+        if [ "$attempt" -eq 5 ]; then exit 1; fi; \
+        echo "Pinned Ubuntu snapshot unavailable; retrying apt install ($attempt/5)"; \
+        sleep "$((attempt * 10))"; \
+    done \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git init /tmp/openbabel \
