@@ -223,6 +223,32 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertTrue(math.isclose(float(row.split(",")[1]),
                                              0.00037802677, abs_tol=1e-5), row)
 
+    def test_duplicate_coordinate_features_are_rejected_cleanly(self):
+        source = FIXTURES / "phenol.sdf"
+        query = FIXTURES / "phenol_query.json"
+        with tempfile.TemporaryDirectory(prefix="pharmer duplicate coordinates ") as tmp:
+            work = Path(tmp)
+            database = work / "phenol database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+
+            baseline = run(executable(), "dbsearch", "-dbdir", database,
+                           "-in", query, "-sort-rmsd")
+            baseline_rows = [line for line in baseline.stdout.splitlines()
+                             if re.match(r"^\d+,", line)]
+            self.assertEqual(len(baseline_rows), 1, baseline.stdout)
+            self.assertEqual(int(baseline_rows[0].split(",")[5]), 0)
+
+            degenerate = json.loads(query.read_text(encoding="utf-8"))
+            degenerate["points"].append(json.loads(json.dumps(degenerate["points"][0])))
+            degenerate_query = work / "duplicate aromatic coordinate.json"
+            degenerate_query.write_text(json.dumps(degenerate), encoding="utf-8")
+            result = run(executable(), "dbsearch", "-dbdir", database,
+                         "-in", degenerate_query, "-sort-rmsd")
+            rows = [line for line in result.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+            self.assertIn("NumResults: 0", result.stdout)
+            self.assertEqual(rows, [])
+
     def test_directional_vector_constraint(self):
         source = FIXTURES / "feature_panel" / "acetaminophen.sdf"
         with tempfile.TemporaryDirectory(prefix="pharmer direction ") as tmp:

@@ -112,6 +112,14 @@ quantized onto 32 sphere directions and matched using a 60-degree neighborhood
 for donor/acceptor vectors; the observed edge depends on grid orientation, so
 there is no single smooth global cutoff to claim.
 
+A degenerate query that appends an exact duplicate of its Aromatic feature
+coordinate to the valid phenol query is rejected as an empty match on both
+platforms. The baseline phenol query returns molecule ID 0 on both, while the
+duplicate-coordinate query exits successfully and reports zero results. The
+regression is included in `tests/test_reference_cli.py`; the Windows CLI suite
+passed all 10 tests on 2026-12-04 (one test is an expected failure for known
+same-size database corruption).
+
 Malformed JSON and truncated metadata, length-bin, point-data, and spatial
 index files are also exercised. The loader now rejects these structural
 truncations with an error instead of aborting. The native database format has
@@ -239,8 +247,7 @@ are recorded in [benchmarks](benchmarks.md); large data and reports remain
 outside Git.
 
 Remaining before a stable release: broaden directional-boundary coverage;
-exercise duplicate-coordinate feature cases independently; decide whether the
-database format can gain integrity/version metadata without breaking
+decide whether the database format can gain integrity/version metadata without breaking
 compatibility; broaden ranking and thread-consistency cases; test larger
 queries and multi-conformer screening against diverse chemistry; measure
 diverse 250k/1m library sizes where feasible; validate CI on the latest source
