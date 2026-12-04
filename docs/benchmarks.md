@@ -160,6 +160,14 @@ the target. The 1m benchmark directory, raw CLI output and the source SDF are
 ignored build artifacts; no complete JSON harness report or Linux 1m
 comparison is available yet.
 
+The Linux 8-thread run was attempted in the pinned Docker reference container.
+It read about 3.51 GB of the 4.54 GB SDF, then stopped making useful progress
+while waiting in Docker Desktop's `p9_client_rpc` path for the Windows bind
+mount. A separate 1 MB read from that mount and a `docker cp` staging attempt
+also stalled. No Linux million-scale build or search result is claimed. The
+existing cross-platform scientific and performance comparisons through
+249,466 molecules remain the Linux/Windows evidence for this release stage.
+
 ## Dataset and interpretation
 
 ### Initial real-chemistry run (2026-12-03)
