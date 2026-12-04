@@ -14,7 +14,9 @@ establish large-library performance or the 250,000-compound target.
 JSON queries. It creates a separate database for each requested thread count
 and writes `benchmark.json` into a new output directory. The report records:
 
-- Dataset source/version, licence, input hash, OS, Python and executable path.
+- Dataset source/version, licence and input hash; OS, architecture, processor,
+  logical CPU count, installed memory, Python, benchmark source revision,
+  executable path and executable SHA-256.
 - Molecule and conformation counts reported by Pharmer.
 - Database build wall time, index creation time, peak working set and size.
 - Search wall and CLI time, query point count/hash, hit identities, hit count,

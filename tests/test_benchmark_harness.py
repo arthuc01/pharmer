@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.benchmark import run_measured
+from scripts.benchmark import environment_info, run_measured
 from scripts import prepare_chembl_benchmark
 
 
@@ -22,6 +22,15 @@ class FakeEngine:
 
 
 class BenchmarkHarnessTests(unittest.TestCase):
+    def test_environment_report_captures_reproduction_details(self):
+        info = environment_info(FakeEngine())
+        self.assertTrue(info["os"])
+        self.assertTrue(info["architecture"])
+        self.assertGreater(info["logical_cpus"], 0)
+        self.assertIn("total_memory_bytes", info)
+        self.assertEqual(len(info["executable_sha256"]), 64)
+        self.assertIn("benchmark_source_revision", info)
+
     def test_catalog_random_selection_is_seeded(self):
         records = [(f"CHEMBL{index}", str(index), None) for index in range(100)]
         first = prepare_chembl_benchmark.select_catalog_random(records, 25, 1729)

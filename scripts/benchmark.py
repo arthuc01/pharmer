@@ -71,6 +71,61 @@ def peak_working_set(pid: int) -> Optional[int]:
     return None
 
 
+def total_memory_bytes() -> Optional[int]:
+    """Return installed physical memory without adding a Python dependency."""
+    if os.name == "nt":
+        import ctypes
+
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong),
+                        ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong),
+                        ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+        status = MemoryStatus()
+        status.dwLength = ctypes.sizeof(status)
+        if ctypes.WinDLL("kernel32", use_last_error=True).GlobalMemoryStatusEx(
+                ctypes.byref(status)):
+            return int(status.ullTotalPhys)
+        return None
+
+    try:
+        return int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def source_revision() -> Optional[str]:
+    """Return the checked-out Git revision when Git metadata is available."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], check=True,
+            capture_output=True, text=True, encoding="utf-8", timeout=2)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None
+
+
+def environment_info(engine: Pharmer) -> dict:
+    executable = Path(engine.executable).resolve()
+    return {
+        "os": platform.platform(),
+        "architecture": platform.machine(),
+        "processor": platform.processor() or None,
+        "logical_cpus": os.cpu_count(),
+        "total_memory_bytes": total_memory_bytes(),
+        "python": platform.python_version(),
+        "benchmark_source_revision": source_revision(),
+        "executable": str(executable),
+        "executable_sha256": sha256(executable),
+        "wrapper_version": "0.1.0-dev",
+    }
+
+
 def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dict:
     command = [engine.executable, *args]
     started = time.perf_counter()
@@ -254,9 +309,7 @@ def main() -> None:
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "dataset": {"source": args.dataset_source, "license": args.dataset_license,
                     "input_file": str(source), "input_sha256": sha256(source)},
-        "environment": {"os": platform.platform(), "python": platform.python_version(),
-                        "executable": str(Path(engine.executable).resolve()),
-                        "wrapper_version": "0.1.0-dev"},
+        "environment": environment_info(engine),
         "settings": {"threads": args.threads, "repeats": args.repeats},
         "databases": builds,
         "searches": searches,
