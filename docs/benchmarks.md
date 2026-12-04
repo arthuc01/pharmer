@@ -169,10 +169,12 @@ It read about 3.51 GB of the 4.54 GB SDF, then stopped making useful progress
 while waiting in Docker Desktop's `p9_client_rpc` path for the Windows bind
 mount. A separate 1 MB read from that mount and the first `docker cp` staging
 attempt also stalled. After restarting the container, a full staging copy to
-its local filesystem succeeded and a second Linux run was started. It has not
-yet produced a million-scale build or search result. The existing
-cross-platform scientific and performance comparisons through 249,466
-molecules remain the Linux/Windows evidence for this release stage.
+its local filesystem succeeded and a second Linux run was started. After
+about 30 minutes, that container exited with code 255 (not an OOM kill); the
+Docker engine's container store then became read only, preventing restart.
+The million-scale Linux build and search therefore remain unmeasured. The
+existing cross-platform scientific and performance comparisons through
+249,466 molecules remain the Linux/Windows evidence for this release stage.
 
 ## Dataset and interpretation
 
