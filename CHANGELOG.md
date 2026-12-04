@@ -6,6 +6,10 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
+- Added opt-in `PHARMER_TIMING=1` diagnostics for database load, query
+  initialization, search execution, and result export. Timings are written to
+  stderr so the CLI result format remains unchanged; the benchmark harness
+  records these stages alongside whole-process wall time.
 - Fixed multi-vector hydrogen-bond query matching: query triplets now use the
   same averaged representative vector as indexed target triplets. The three
   feature-panel self-queries and the 17-point ChEMBL self-query now match on
