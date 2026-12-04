@@ -17,6 +17,39 @@ SYSTEM_DLL = re.compile(
     r"uxtheme\.dll$|mswsock\.dll$|powrprof\.dll$|iphlpapi\.dll$|psapi\.dll$|"
     r"dbghelp\.dll$|bcryptprimitives\.dll$)", re.IGNORECASE)
 
+REQUIRED_LICENSE_FILES = (
+    "OpenBabel/COPYING",
+    "boost/LICENSE",
+    "boost-libs/LICENSE",
+    "Eigen/COPYING.MPL2",
+    "Eigen-MSYS2/COPYING.MPL2",
+    "jsoncpp/LICENSE",
+    "zlib/LICENSE",
+    "gcc/COPYING3",
+    "gcc/COPYING.RUNTIME",
+    "libgcc/COPYING3",
+    "libgcc/COPYING.RUNTIME",
+    "libwinpthread/COPYING",
+    "winpthreads/COPYING",
+)
+REQUIRED_PACKAGE_DOCUMENTS = (
+    "README.md",
+    "LICENSE",
+    "CITATION.cff",
+    "CHANGELOG.md",
+    "THIRD_PARTY_NOTICES.md",
+)
+
+
+def missing_license_files(license_root: Path) -> list[str]:
+    return [relative for relative in REQUIRED_LICENSE_FILES
+            if not (license_root / relative).is_file()]
+
+
+def missing_package_documents(source: Path) -> list[str]:
+    return [relative for relative in REQUIRED_PACKAGE_DOCUMENTS
+            if not (source / relative).is_file()]
+
 
 def imports(binary: Path, objdump: str) -> list[str]:
     result = subprocess.run([objdump, "-p", str(binary)], check=True,
@@ -49,6 +82,10 @@ def main() -> None:
         raise SystemExit("Refusing to overwrite an existing package directory or ZIP")
     if not executable.is_file():
         raise SystemExit(f"Pharmer executable is missing: {executable}")
+    missing_documents = missing_package_documents(source)
+    if missing_documents:
+        raise SystemExit(
+            "Required package documents are missing: " + ", ".join(missing_documents))
 
     (output / "bin").mkdir(parents=True)
     (output / "python" / "pharmer").mkdir(parents=True)
@@ -64,10 +101,8 @@ def main() -> None:
     shutil.copytree(source / "pharmer", output / "python" / "pharmer",
                     dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
 
-    for file in ("README.md", "LICENSE", "CITATION.cff", "CHANGELOG.md",
-                 "THIRD_PARTY_NOTICES.md"):
-        if (source / file).is_file():
-            shutil.copy2(source / file, output / file)
+    for file in REQUIRED_PACKAGE_DOCUMENTS:
+        shutil.copy2(source / file, output / file)
     shutil.copytree(source / "docs", output / "docs",
                     ignore=shutil.ignore_patterns("development_plan.md"))
     shutil.copytree(source / "tests" / "fixtures", output / "examples")
@@ -104,15 +139,23 @@ def main() -> None:
         if package_licenses.is_dir():
             target_name = "Eigen-MSYS2" if name == "eigen" else name
             shutil.copytree(package_licenses, licenses / target_name)
+    missing_licenses = missing_license_files(licenses)
+    if missing_licenses:
+        raise SystemExit(
+            "Required third-party license files are missing from the package: "
+            + ", ".join(missing_licenses))
     pacman = shutil.which(args.pacman) or args.pacman
-    if Path(pacman).is_file() or shutil.which(pacman):
-        installed = subprocess.run([pacman, "-Q"], capture_output=True, text=True,
-                                   encoding="utf-8", errors="replace", check=True)
-        package_lines = [line for line in installed.stdout.splitlines()
-                         if line.startswith("mingw-w64-ucrt-x86_64-")]
-        (output / "BUILD_DEPENDENCIES.txt").write_text(
-            "MSYS2 UCRT64 package versions used by this build:\n" +
-            "\n".join(package_lines) + "\n", encoding="utf-8")
+    if not Path(pacman).is_file() and not shutil.which(pacman):
+        raise SystemExit("pacman is required to record bundled dependency versions")
+    installed = subprocess.run([pacman, "-Q"], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", check=True)
+    package_lines = [line for line in installed.stdout.splitlines()
+                     if line.startswith("mingw-w64-ucrt-x86_64-")]
+    if not package_lines:
+        raise SystemExit("Could not record installed MSYS2 UCRT64 package versions")
+    (output / "BUILD_DEPENDENCIES.txt").write_text(
+        "MSYS2 UCRT64 package versions used by this build:\n" +
+        "\n".join(package_lines) + "\n", encoding="utf-8")
 
     launcher = output / "pharmer.cmd"
     launcher.write_text(

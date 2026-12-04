@@ -189,4 +189,9 @@ if(BUILD_TESTING)
         COMMAND ${Python3_EXECUTABLE}
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_benchmark_harness.py"
     )
+    add_test(
+        NAME windows_package_licenses
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_package_windows.py"
+    )
 endif()

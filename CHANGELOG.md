@@ -6,6 +6,9 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
+- The portable Windows packager now fails if required Pharmer, Open Babel,
+  Boost, Eigen, JsonCpp, zlib, GCC runtime, or winpthreads licence files are
+  missing. It also requires a nonempty MSYS2 UCRT64 package-version manifest.
 - Made benchmark reports durable during long runs: the harness now atomically
   checkpoints metadata, completed database builds and search results, and marks
   successful runs `complete`. The Windows benchmark harness tests pass with
