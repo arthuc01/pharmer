@@ -134,8 +134,31 @@ where parameters were available were used. The SDF is 4,541,012,010 bytes with
 SHA-256 `32ee9651da2d419aea2f31749881655906116069f76e35d88f151dd78d82054b`.
 The manifest records the source release, filters, page offsets, unavailable
 pages, failures, seed, settings, and license. This generated dataset remains
-outside Git. Its Windows 8-thread database benchmark is in progress; no
-million-scale construction or search timing is reported yet.
+outside Git.
+
+On Windows x86-64 with eight threads, Pharmer indexed all 998,071 molecules
+and conformers. The completed database occupies 100,110,145,263 bytes
+(93.22 GiB). Database creation took approximately 2 h 45 min, measured from
+the native process start and the final index-file write; the benchmark driver
+stalled while reading its captured output after database creation, so an
+exact harness build time, index-only time, and peak-memory report were not
+saved. The largest observed native working set during finalization was about
+27.6 GB; this is a sampled observation, not a verified peak.
+
+After the initial index pages were warm, three-point searches with eight
+threads completed in 0.58 s and 0.81 s wall time (native search stage 0.06 s),
+returning the same 19,984 hits. The query SHA-256 is
+`d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`.
+The 21-point query (SHA-256
+`daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`)
+returned zero hits in 0.11–0.17 s wall time (native search stage 0.01–0.02 s).
+These warm searches meet the one-minute target at roughly one million
+molecules. The first three-point invocation took 91.94 s wall time while
+Windows paged in the freshly written 93 GiB index; Pharmer's timed database
+load was 9.6 s and its search stage was 0.07 s. This cold-load run exceeded
+the target. The 1m benchmark directory, raw CLI output and the source SDF are
+ignored build artifacts; no complete JSON harness report or Linux 1m
+comparison is available yet.
 
 ## Dataset and interpretation
 
