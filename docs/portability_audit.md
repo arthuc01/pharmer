@@ -110,7 +110,7 @@ The pinned Linux reference build and native Windows x86-64 MinGW-w64 build pass
 the current CLI and Python integration cases. A local Windows ZIP with DLL
 closure and runtime data passed a smoke test from an extracted directory with
 restricted `PATH` on the current hosted Windows build. Both jobs in Actions
-run 39 passed. The extracted package also passed the isolated-path smoke test
+run 40 passed. The extracted package also passed the isolated-path smoke test
 from a folder with spaces and a non-ASCII character, using a temporary drive
 alias. Large representative performance measurement remains outstanding;
 scientific coverage and remaining cases are summarized in `validation.md`.

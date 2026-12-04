@@ -4,7 +4,7 @@
 
 The pinned Linux reference and a locally built native Windows x86-64 MinGW-w64
 executable both passed the `reference_cli` and `python_api` integration tests
-on 2026-12-03. GitHub Actions run 39 also passed Linux and Windows builds and
+on 2026-12-03. GitHub Actions run 40 also passed Linux and Windows builds and
 regression tests, Windows ZIP assembly, and the extracted-package smoke test
 with `PATH` restricted to the bundle and Windows system directory. The hosted
 extracted directory contained spaces and a non-ASCII character; the test ran
