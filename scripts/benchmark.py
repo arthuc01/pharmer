@@ -218,6 +218,12 @@ def main() -> None:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=None,
                         help="Per-command timeout in seconds")
+    parser.add_argument("--existing-database", type=Path,
+                        help="Reuse an existing Pharmer database instead of creating one")
+    parser.add_argument("--existing-molecules", type=int,
+                        help="Molecule count for --existing-database")
+    parser.add_argument("--existing-conformations", type=int,
+                        help="Conformation count for --existing-database")
     parser.add_argument("--export-results", action="store_true",
                         help="Measure an additional native SDF result-export search")
     args = parser.parse_args()
@@ -232,6 +238,17 @@ def main() -> None:
     if (args.repeats < 1 or any(thread < 1 for thread in args.threads)
             or (args.timeout is not None and args.timeout <= 0)):
         raise SystemExit("repeats, thread counts and any timeout must be positive")
+    if args.existing_database is not None:
+        if len(args.threads) != 1:
+            raise SystemExit("--existing-database requires exactly one thread count")
+        if args.existing_molecules is None or args.existing_conformations is None:
+            raise SystemExit("--existing-database requires molecule and conformation counts")
+        if args.existing_molecules < 1 or args.existing_conformations < 1:
+            raise SystemExit("existing molecule and conformation counts must be positive")
+        if not args.existing_database.is_dir():
+            raise SystemExit(f"Existing database directory does not exist: {args.existing_database}")
+    elif args.existing_molecules is not None or args.existing_conformations is not None:
+        raise SystemExit("existing molecule and conformation counts require --existing-database")
     output.mkdir(parents=True)
 
     engine = Pharmer()
@@ -246,7 +263,8 @@ def main() -> None:
         "environment": environment_info(engine),
         "settings": {"threads": args.threads, "repeats": args.repeats},
         "status": "running",
-        "progress": {"phase": "database_build", "completed_databases": 0,
+        "progress": {"phase": "database_reuse" if args.existing_database else "database_build",
+                     "completed_databases": 0,
                      "completed_searches": 0},
         "databases": builds,
         "searches": searches,
@@ -254,30 +272,46 @@ def main() -> None:
         "notes": ["CLI-reported search time includes query initialization; the original CLI does not expose them separately.",
                   "Use real diverse, licensed SDF datasets for performance claims; generated fixture panels are smoke tests only."],
     }
+    if args.existing_database is not None:
+        report["notes"].append(
+            "The existing database was reused; build timings are unavailable and counts were supplied on the command line.")
     save_report(report_path, report)
     for threads in sorted(set(args.threads)):
-        database = output / f"database_threads_{threads}"
-        build = run_measured(
-            engine, ["dbcreate", "-dbdir", str(database), "-in", str(source),
-                     "-nthreads", str(threads)], args.timeout)
-        counts = re.search(r"(\d+)\s+conformations.*?(\d+)\s+molecules",
-                           build["stdout"], re.DOTALL)
-        if not counts:
-            raise RuntimeError("Could not parse molecule and conformation counts from dbcreate output")
-        build["threads"] = threads
-        build["conformations"] = int(counts.group(1))
-        build["molecules"] = int(counts.group(2))
-        build["size_bytes"] = database_size(database)
-        index_time = re.search(r"Index creation time:\s*([0-9.]+)s", build["stdout"])
-        build["index_creation_seconds"] = float(index_time.group(1)) if index_time else None
-        databases[threads] = database
-        builds.append({"threads": threads, "build_wall_seconds": build["wall_seconds"],
-                       "index_creation_seconds": build["index_creation_seconds"],
-                       "peak_working_set_bytes": build["peak_working_set_bytes"],
-                       "molecules": build["molecules"],
-                       "conformations": build["conformations"],
-                       "size_bytes": build["size_bytes"]})
-        report["progress"] = {"phase": "database_build",
+        if args.existing_database is not None:
+            database = args.existing_database.resolve()
+            databases[threads] = database
+            builds.append({"threads": threads, "database_reused": True,
+                           "build_wall_seconds": None,
+                           "index_creation_seconds": None,
+                           "peak_working_set_bytes": None,
+                           "molecules": args.existing_molecules,
+                           "conformations": args.existing_conformations,
+                           "size_bytes": database_size(database),
+                           "counts_source": "command_line"})
+        else:
+            database = output / f"database_threads_{threads}"
+            build = run_measured(
+                engine, ["dbcreate", "-dbdir", str(database), "-in", str(source),
+                         "-nthreads", str(threads)], args.timeout)
+            counts = re.search(r"(\d+)\s+conformations.*?(\d+)\s+molecules",
+                               build["stdout"], re.DOTALL)
+            if not counts:
+                raise RuntimeError("Could not parse molecule and conformation counts from dbcreate output")
+            build["threads"] = threads
+            build["conformations"] = int(counts.group(1))
+            build["molecules"] = int(counts.group(2))
+            build["size_bytes"] = database_size(database)
+            index_time = re.search(r"Index creation time:\s*([0-9.]+)s", build["stdout"])
+            build["index_creation_seconds"] = float(index_time.group(1)) if index_time else None
+            databases[threads] = database
+            builds.append({"threads": threads, "database_reused": False,
+                           "build_wall_seconds": build["wall_seconds"],
+                           "index_creation_seconds": build["index_creation_seconds"],
+                           "peak_working_set_bytes": build["peak_working_set_bytes"],
+                           "molecules": build["molecules"],
+                           "conformations": build["conformations"],
+                           "size_bytes": build["size_bytes"]})
+        report["progress"] = {"phase": "database_reuse" if args.existing_database else "database_build",
                               "completed_databases": len(builds),
                               "completed_searches": len(searches)}
         save_report(report_path, report)

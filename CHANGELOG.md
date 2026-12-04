@@ -10,6 +10,9 @@ development work and do not imply a usable release.
   checkpoints metadata, completed database builds and search results, and marks
   successful runs `complete`. The Windows benchmark harness tests pass with
   the checkpoint replacement case included.
+- Added an existing-database benchmark mode so repeated searches can be
+  recorded without rebuilding a large Pharmer index. Reports mark reused
+  databases and leave build timings unavailable.
 - Added opt-in `PHARMER_TIMING=1` diagnostics for database load, query
   initialization, search execution, and result export. Timings are written to
   stderr so the CLI result format remains unchanged; the benchmark harness

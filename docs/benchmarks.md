@@ -16,7 +16,11 @@ and writes `benchmark.json` into a new output directory. It atomically saves
 an initial `running` report, then updates it after each database build and
 search. A completed run is marked `complete`; if the process is interrupted,
 the last saved report remains available with its progress fields. The report
-records:
+records. To measure searches against a database that already exists, pass
+`--existing-database`, `--existing-molecules`, and
+`--existing-conformations` with a single `--threads` value. Such a report marks
+the database as reused and leaves build timing fields empty rather than
+implying that a build was measured.
 
 - Dataset source/version, licence and input hash; OS, architecture, processor,
   logical CPU count, installed memory, Python, benchmark source revision,
@@ -149,20 +153,23 @@ exact harness build time, index-only time, and peak-memory report were not
 saved. The largest observed native working set during finalization was about
 27.6 GB; this is a sampled observation, not a verified peak.
 
-After the initial index pages were warm, three-point searches with eight
-threads completed in 0.58 s and 0.81 s wall time (native search stage 0.06 s),
-returning the same 19,984 hits. The query SHA-256 is
+The completed Windows search report is
+`build/chembl37-998k-search-report-win-8t/benchmark.json` (ignored by Git). It
+reused the existing database, so it records search measurements and the
+database size but leaves build time and peak build memory unavailable. In
+three eight-thread repeats, the three-point query returned 19,984 conformer
+hits from 17,990 molecules each time. The two warm repeats took 0.166 and
+0.171 s wall time; the native search stage was 0.06 s. The query SHA-256 is
 `d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`.
-The 21-point query (SHA-256
-`daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`)
-returned zero hits in 0.11–0.17 s wall time (native search stage 0.01–0.02 s).
-These warm searches meet the one-minute target at roughly one million
-molecules. The first three-point invocation took 91.94 s wall time while
-Windows paged in the freshly written 93 GiB index; Pharmer's timed database
-load was 9.6 s and its search stage was 0.07 s. This cold-load run exceeded
-the target. The 1m benchmark directory, raw CLI output and the source SDF are
-ignored build artifacts; no complete JSON harness report or Linux 1m
-comparison is available yet.
+The 21-point query had zero hits in all three repeats; two warm runs took
+0.115 and 0.119 s wall time (native search stage 0.01–0.02 s). Its SHA-256 is
+`daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`. The
+warm searches meet the one-minute target at roughly one million molecules.
+The first direct three-point invocation immediately after database creation
+took 91.94 s wall time while Windows paged in the freshly written 93 GiB
+index; Pharmer timed database loading at 9.6 s and search execution at 0.07 s.
+That cold-load case exceeded the target. Later measurements used a warm OS
+cache. The Linux 1m comparison remains unavailable.
 
 The Linux 8-thread run was attempted in the pinned Docker reference container.
 It read about 3.51 GB of the 4.54 GB SDF, then stopped making useful progress

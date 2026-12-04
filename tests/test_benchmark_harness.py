@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts import benchmark
 from scripts.benchmark import environment_info, run_measured, save_report
 from scripts.compare_benchmark_reports import compare_reports
 from scripts import prepare_chembl_benchmark
@@ -58,6 +59,46 @@ class BenchmarkHarnessTests(unittest.TestCase):
             self.assertEqual(json.loads(second), {
                 "status": "complete", "searches": [1]})
             self.assertFalse(path.with_suffix(".json.tmp").exists())
+
+    def test_existing_database_mode_records_searches_without_rebuilding(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            input_file = root / "library.sdf"
+            query_file = root / "query.json"
+            database = root / "database_threads_8"
+            database.mkdir()
+            (database / "lookup").write_text("database", encoding="utf-8")
+            input_file.write_text("fixture", encoding="utf-8")
+            query_file.write_text(json.dumps({"points": [{}, {}, {}]}),
+                                  encoding="utf-8")
+            output = root / "report"
+            search_result = {
+                "stdout": "Query query.json\n0,0.1,0,3,,42,7\nNumResults: 1\nTime: 0.1\n",
+                "stderr": "", "wall_seconds": 0.2, "cli_seconds": 0.1,
+                "stage_timings": {"search_execution_seconds": 0.01},
+                "peak_working_set_bytes": 1234,
+            }
+            argv = ["benchmark.py", "--input", str(input_file),
+                    "--query", str(query_file), "--output", str(output),
+                    "--dataset-source", "test dataset", "--dataset-license", "test",
+                    "--threads", "8", "--repeats", "2",
+                    "--existing-database", str(database),
+                    "--existing-molecules", "10", "--existing-conformations", "10"]
+
+            with patch.object(benchmark, "Pharmer", return_value=FakeEngine()), \
+                    patch.object(benchmark, "run_measured", return_value=search_result) as run, \
+                    patch.object(sys, "argv", argv):
+                benchmark.main()
+
+            report = json.loads((output / "benchmark.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["status"], "complete")
+            self.assertTrue(report["databases"][0]["database_reused"])
+            self.assertIsNone(report["databases"][0]["build_wall_seconds"])
+            self.assertEqual(report["databases"][0]["size_bytes"], 8)
+            self.assertEqual(len(report["searches"]), 2)
+            self.assertTrue(report["thread_consistency"][str(query_file.resolve())][
+                "same_ranked_hit_identities_across_repeats_and_threads"])
+            self.assertEqual(run.call_count, 2)
 
     def test_cross_platform_comparison_matches_hit_sets_and_rmsds(self):
         windows = self.report([
