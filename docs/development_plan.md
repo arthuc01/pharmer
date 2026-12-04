@@ -9,7 +9,7 @@ Port original Pharmer to native Windows while retaining Linux support, scientifi
 | Phase | State | Evidence / remaining work |
 |---|---|---|
 | Repository audit | Complete | Original upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` preserved by tag `upstream-original-2015-02-19`; findings in `portability_audit.md`. |
-| Linux reference build | Passing initial fixture | Docker toolchain pins Ubuntu image digest and apt snapshot, Open Babel 2.4.1 and JsonCpp 1.7.4 commits. Linux CLI and Python API tests pass. |
+| Linux reference build | Passing initial fixture | Docker toolchain pins Ubuntu image digest and apt snapshot, Open Babel 2.4.1 and JsonCpp 1.7.4 commits. The current source built and passed the full Linux CTest suite 4/4 on 2026-12-04. |
 | Native Windows port | Passing initial fixture | MinGW-w64/UCRT64 build against Open Babel 2.4.1 built and ran locally. The full local Windows CTest suite passed 4/4 tests on 2026-12-04, including CLI and Python API tests. Python API supports a path with spaces/non-ASCII characters. |
 | Database behavior | Small cross-platform panel | Seven-molecule hit identity sets and RMSD ranking agree on Linux and Windows. Binary database writes now use binary file modes. Raw database page layouts differ; cross-platform database reuse is unsupported. |
 | Python API | Initial implementation | `pharmer/__init__.py` uses only Python standard library; generation, database creation, query construction/loading, search parsing, errors, timeouts, CSV export, and SDF export are covered by integration tests. |

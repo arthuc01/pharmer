@@ -27,6 +27,8 @@ Linux reference returned the same ID and RMSD. This validates the package
 executable against that query and fixture, not the full 250,000-record library.
 The full local Windows CTest suite also passed on this date (4/4 tests), with
 the direct CLI tests pointed to the ASCII-path Open Babel runtime tree.
+The pinned Linux reference CTest suite passed on the same source commit on
+2026-12-04 (4/4 tests); the reference build completed before those tests ran.
 
 Expected observed result for the phenol query:
 
