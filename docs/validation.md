@@ -190,8 +190,10 @@ platforms, identically at one and two threads. The 49,914-molecule set's
 `0.00066871679` on both platforms, identically at 1, 4, and 8 threads. The
 shared representative-vector fix resolves the earlier multi-vector self-match
 failures. Broader directional geometries,
-duplicate-coordinate cases, database integrity/versioning, ranking coverage,
-and the 250,000-compound performance target remain unvalidated.
+duplicate-coordinate cases, database integrity/versioning, and ranking coverage
+remain unvalidated. A larger cross-platform performance and equivalence run is
+now available for 249,466 diverse ChEMBL 37 molecules (one conformer each),
+as detailed below.
 
 An additional 14-point query for ChEMBL 37 record `CHEMBL1917206` exposed a
 direction-mask width bug. `extraFails` tested a 64-bit direction mask with
@@ -204,8 +206,31 @@ values. After the fix, the query returns molecule ID 0 at RMSD
 with one and two threads. The three feature-panel self-hits and this larger
 query now pass. Broader directional geometries, duplicate-coordinate cases,
 database integrity and versioning, ranking coverage across additional queries,
-multiple conformers in a diverse large library, and the 250,000-compound
-performance target remain unvalidated.
+multiple conformers in a diverse large library, and the cold-start portion of
+the 250,000-compound performance target remain unvalidated.
+
+### 249,466-molecule cross-platform comparison
+
+On 2026-12-04, the Windows build and pinned Linux reference build each indexed
+all 249,466 molecules and conformers in the ChEMBL 37 sample. The sample has
+one generated conformer per molecule. The saved reports for three- and
+21-feature queries were compared by hit identity, conformer-hit count, ranking
+and RMSD using tolerance `1e-5`. The comparison passed with no platform-only
+hits, matching result order, and maximum RMSD difference of zero for both
+queries. The three-feature query returned 4,755 conformer hits across 4,307
+molecules; the 21-feature query returned one molecule on each platform.
+Single/multithreaded repeated results were consistent in both reports.
+
+Warm subprocess search medians were under one second on Windows and roughly
+0.9–1.6 seconds in the Linux Docker/WSL2 reference environment. However, the
+first Windows one-thread three-feature invocation took 497.6 seconds wall
+time, while Pharmer's internal search timer reported 0.64 seconds. Database
+loading occurs before that internal timer. The one-minute target is therefore
+met by the measured warm searches, but not by this first end-to-end invocation.
+The Linux timings include access to a Windows-mounted workspace and do not
+represent native Linux performance. The benchmark details and report hashes
+are recorded in [benchmarks](benchmarks.md); large data and reports remain
+outside Git.
 
 Remaining before a stable release: broaden directional-boundary coverage;
 exercise duplicate-coordinate feature cases independently; decide whether the

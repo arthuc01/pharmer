@@ -11,14 +11,14 @@ vector as indexed target points, restoring the three previously missing full
 self-hits. The 17-point ChEMBL self-query also matches on both platforms with
 one and two search threads. A separate 14-point ChEMBL query now also returns
 its source molecule from the 9,987-record database on both platforms after a
-64-bit direction-mask fix. [Actions run 40](https://github.com/arthuc01/pharmer/actions/runs/47267745939)
+64-bit direction-mask fix. [Actions run 45](https://github.com/arthuc01/pharmer/actions/runs/47278468892)
 passed the Linux reference build and native Windows x86-64 build, regression
-suites, ZIP packaging, and isolated extracted-package test. A 49,914-molecule
-ChEMBL 37 benchmark returned identical ranked hits and RMSDs on Windows and
-Linux; Windows results also agreed at 1, 2, 4, and 8 threads. The Windows
-median search time was 0.072 s for the selective three-point query; a 14-point
-self-query also matched exactly on both platforms. Larger-query, multi-conformer, and
-250,000-molecule validation remain incomplete; see
+suites, ZIP packaging, and isolated extracted-package test. A 249,466-molecule
+ChEMBL 37 benchmark returned identical hit identities, ranking, conformer-hit
+counts and RMSDs for three- and 21-point queries on Windows and Linux. Warm
+searches were under one minute, but the first Windows one-thread three-point
+invocation took 497.6 s wall time while loading the large database. Larger
+diverse multi-conformer and million-molecule validation remain incomplete; see
 [benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and

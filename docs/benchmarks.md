@@ -316,9 +316,71 @@ policy, coordinate generation, conformer count, and any filters. Keep the
 large source data outside Git and do not redistribute it unless its licence
 permits that distribution.
 
-The 250,000-compound-under-one-minute goal is a target, not a result. Compare
-hit identities and RMSD ranking across thread counts; hit count alone is not
-enough to establish equivalent behavior.
+### ChEMBL 37 249,466-molecule cross-platform run (2026-12-04)
+
+The seeded catalog-random sample requested 250,000 ChEMBL IDs from 401 evenly
+spaced catalog pages (page size 1,000). The selected structures all produced
+ETKDGv3 conformers; the final SDF contains 249,466 unique molecules and one
+conformer per molecule. It is 1,132,530,737 bytes with SHA-256
+`d356455c39534ea70ab826c1a7ee638d9748a45fdb14a5c8d5c4199f5833489d`.
+ChEMBL 37 is licensed CC BY-SA 3.0. The exact release, preparation and
+sampling procedures are described above; source data and reports stay outside
+Git in ignored `build/` directories.
+
+Both platforms indexed all 249,466 records. The databases were built with one
+and eight threads. The table gives end-to-end database creation wall time,
+database size and peak working set. Windows and Linux native database files
+are platform-specific and should be built on the platform where they are used.
+
+| Platform | Threads | Build wall time | Index creation time | Database size | Peak working set |
+|---|---:|---:|---:|---:|---:|
+| Windows x86-64 | 1 | 1,887.558 s | 117.34 s | 23,470,484,939 B | 6,959,325,184 B |
+| Windows x86-64 | 8 | 2,280.593 s | 147.93 s | 23,470,157,259 B | 6,960,476,160 B |
+| Linux reference container | 1 | 4,122.451 s | 874.55 s | 23,433,993,628 B | 6,960,226,304 B |
+| Linux reference container | 8 | 5,661.026 s | 2,203.26 s | 23,434,157,468 B | 6,960,947,200 B |
+
+The Linux run used the pinned reference image under Docker Desktop on WSL2,
+with the Windows workspace mounted into the container. Its timings therefore
+include Windows-mounted filesystem I/O and do not represent native Linux
+hardware performance.
+
+Two query shapes were screened: the three-point query used above (SHA-256
+`d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`) and a
+21-point query (SHA-256
+`daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`). Search
+wall times below are medians of the two warm subprocess runs; the first
+invocation is listed separately because its database-load cost was much
+larger. CLI time is Pharmer's internal query/search timer and excludes
+`loadDatabases()`.
+
+| Query | Platform | Threads | First subprocess wall | Warm median wall | Warm CLI median | Results |
+|---|---|---:|---:|---:|---:|---|
+| 3 points | Windows | 1 | 497.566 s | 0.127 s | 0.02 s | 4,755 conformer hits / 4,307 molecules |
+| 3 points | Windows | 8 | 0.638 s | 0.125 s | 0.02 s | 4,755 conformer hits / 4,307 molecules |
+| 3 points | Linux reference | 1 | 12.621 s | 0.908 s | 0.19 s | 4,755 conformer hits / 4,307 molecules |
+| 3 points | Linux reference | 8 | 2.470 s | 0.958 s | 0.07 s | 4,755 conformer hits / 4,307 molecules |
+| 21 points | Windows | 1 | 5.268 s | 0.123 s | 0.03 s | 1 molecule |
+| 21 points | Windows | 8 | 0.138 s | 0.124 s | 0.03 s | 1 molecule |
+| 21 points | Linux reference | 1 | 9.393 s | 1.323 s | 0.47 s | 1 molecule |
+| 21 points | Linux reference | 8 | 13.744 s | 1.637 s | 0.69 s | 1 molecule |
+
+The first Windows one-thread 3-point invocation took 497.6 seconds wall-clock,
+although Pharmer's internal search timer recorded 0.64 seconds. This is the
+first search process after constructing the large mapped database and exposes
+a substantial cold database-load cost. Thus warm searches for these queries
+were well under one minute, while the full first invocation did not meet the
+one-minute target. The benchmark records wall time as well as the CLI timer so
+these costs remain visible.
+
+The saved Windows and Linux reports were compared with
+`scripts/compare_benchmark_reports.py` at RMSD tolerance `1e-5`. The comparison
+passed: both queries had identical hit identities, conformer-hit counts and
+ranking; maximum RMSD difference was 0; and each platform's repeated and
+thread-count results were consistent. The three-point query matched 4,307
+molecules on both platforms. These measurements cover one conformer per
+molecule and two query shapes; they do not cover a million-molecule library,
+diverse multi-conformer screening, or all directional feature cases. Full
+reports and the cross-platform comparison remain in ignored `build/` artifacts.
 
 ## Synthetic infrastructure stress tests
 
