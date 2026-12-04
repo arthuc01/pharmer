@@ -52,7 +52,11 @@ conformer expansion.
 ## ChEMBL 37 sample preparation
 
 `scripts/prepare_chembl_benchmark.py` requests the official ChEMBL web services
-and fails if the API no longer reports the pinned `ChEMBL_37` release. A small
+and fails if the API reports a release other than the pinned `ChEMBL_37`. If
+the status endpoint is unavailable during a resume, it may use existing cache
+metadata only when that metadata is already pinned to the requested release;
+the manifest records that the live status check was unavailable. It never uses
+the fallback to create an unpinned cache. A small
 sample was prepared successfully after earlier intermittent API errors. The
 helper samples pages across the molecule catalog with a deterministic query, filters for
 structures with canonical SMILES and molecular weight 150–700 Da, selects a

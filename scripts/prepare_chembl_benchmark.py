@@ -142,7 +142,24 @@ def main() -> None:
     except ImportError as error:
         raise SystemExit("This development helper requires an existing RDKit installation") from error
 
-    status = get_json(f"{API}/status.json")
+    cache_dir = output.with_name(output.name + ".cache")
+    cache_meta_path = cache_dir / "metadata.json"
+    cached_metadata = None
+    if cache_meta_path.is_file():
+        cached_metadata = json.loads(cache_meta_path.read_text(encoding="utf-8"))
+
+    status_error = None
+    try:
+        status = get_json(f"{API}/status.json")
+    except RuntimeError as error:
+        # A prior successful run pins the cache to a release and query. Permit
+        # resuming those cached pages during a status-only outage, but record it.
+        if (cached_metadata is None
+                or cached_metadata.get("release") != args.expected_release):
+            raise
+        status_error = str(error)
+        status = {"chembl_db_version": cached_metadata["release"],
+                  "chembl_release_date": None}
     release = status.get("chembl_db_version")
     if release != args.expected_release:
         raise SystemExit(
@@ -154,17 +171,12 @@ def main() -> None:
         "limit": args.page_size,
         "molecule_structures__canonical_smiles__isnull": "false",
     }
-    cache_dir = output.with_name(output.name + ".cache")
     cache_dir.mkdir(parents=True, exist_ok=True)
     query_hash = hashlib.sha256(
         json.dumps({"release": release, "query": query}, sort_keys=True).encode("utf-8")
     ).hexdigest()
-    cache_meta_path = cache_dir / "metadata.json"
-    cached_metadata = None
-    if cache_meta_path.is_file():
-        cached_metadata = json.loads(cache_meta_path.read_text(encoding="utf-8"))
-        if cached_metadata.get("query_sha256") != query_hash:
-            raise SystemExit(f"Refusing to reuse ChEMBL page cache for a different query: {cache_dir}")
+    if cached_metadata and cached_metadata.get("query_sha256") != query_hash:
+        raise SystemExit(f"Refusing to reuse ChEMBL page cache for a different query: {cache_dir}")
     first_page_path = cache_dir / "page_0.json"
     if first_page_path.is_file():
         first_page = json.loads(first_page_path.read_text(encoding="utf-8"))
@@ -305,6 +317,10 @@ def main() -> None:
         "status_url": f"{API}/status.json",
         "release": release,
         "release_date": status.get("chembl_release_date"),
+        "live_release_check": {
+            "verified": status_error is None,
+            "error": status_error,
+        },
         "license": LICENSE,
         "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
         "retrieved_utc": datetime.now(timezone.utc).isoformat(),
