@@ -61,11 +61,15 @@ conformer per molecule using RDKit ETKDGv3 and MMFF optimization where
 parameters are available. `--threads N` parallelizes independently seeded
 conformer jobs while preserving the selected molecule order; molecule-level
 embedding or serialization failures are recorded in the manifest and do not
-abort the whole sample. The exact MaxMin-selected ChEMBL ID order is cached
-with the API pages. To retry after an interrupted run, move its incomplete
-output directory aside; the next run reuses the cached selection. When some
-structures fail, the SDF filename reflects the number actually generated. The
-script writes the exact selected ChEMBL IDs,
+abort the whole sample. API page requests use retries and an extended timeout;
+pages still unavailable after retries are marked in the cache and skipped. The
+manifest reports requested and available offsets, while the helper checks that
+enough filtered candidates remain for the requested selection. Remove a
+`page_<offset>.failed.json` marker to retry that page. The exact MaxMin-selected
+ChEMBL ID order is cached with the API pages. To retry after an interrupted
+conformer run, move its incomplete output directory aside; the next run reuses
+the cached selection. When some structures fail, the SDF filename reflects
+the number actually generated. The script writes the exact selected ChEMBL IDs,
 sampling offsets, RDKit version, license, preparation settings and SDF SHA-256
 to an adjacent `manifest.json`.
 

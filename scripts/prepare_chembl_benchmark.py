@@ -79,6 +79,37 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def load_pages(cache_dir: Path, offsets: list[int], query: dict) -> tuple[dict, list[dict]]:
+    """Load sampled API pages, recording isolated failures for reproducible retries."""
+    pages = {}
+    unavailable = []
+    for offset in offsets:
+        page_path = cache_dir / f"page_{offset}.json"
+        failure_path = cache_dir / f"page_{offset}.failed.json"
+        if page_path.is_file():
+            pages[offset] = json.loads(page_path.read_text(encoding="utf-8"))
+            continue
+        if failure_path.is_file():
+            failure = json.loads(failure_path.read_text(encoding="utf-8"))
+            unavailable.append(failure)
+            continue
+        page_query = dict(query, offset=offset)
+        try:
+            page = get_json(f"{API}/molecule.json?{urlencode(page_query)}")
+        except RuntimeError as error:
+            failure = {"offset": offset, "error": str(error)}
+            failure_path.write_text(json.dumps(failure, indent=2) + "\n", encoding="utf-8")
+            unavailable.append(failure)
+            print(f"Skipping unavailable ChEMBL page at offset {offset}; "
+                  f"failure saved to {failure_path}", flush=True)
+            continue
+        page_path.write_text(json.dumps(page), encoding="utf-8")
+        pages[offset] = page
+        print(f"Fetched {len(pages)}/{len(offsets)} ChEMBL pages (offset {offset})",
+              flush=True)
+    return pages, unavailable
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True,
@@ -159,17 +190,8 @@ def main() -> None:
         raise SystemExit(f"ChEMBL page cache metadata do not match this run: {cache_dir}")
     if not cached_metadata:
         cache_meta_path.write_text(json.dumps(expected_metadata, indent=2), encoding="utf-8")
-    pages = {}
-    for offset in offsets:
-        page_path = cache_dir / f"page_{offset}.json"
-        if page_path.is_file():
-            pages[offset] = json.loads(page_path.read_text(encoding="utf-8"))
-            continue
-        page_query = dict(query, offset=offset)
-        pages[offset] = get_json(f"{API}/molecule.json?{urlencode(page_query)}")
-        page_path.write_text(json.dumps(pages[offset]), encoding="utf-8")
-        print(f"Fetched {len(pages)}/{len(offsets)} ChEMBL pages (offset {offset})",
-              flush=True)
+    pages, unavailable_pages = load_pages(cache_dir, offsets, query)
+    available_offsets = sorted(pages)
 
     molecules_by_id = {}
     for page in pages.values():
@@ -196,6 +218,7 @@ def main() -> None:
         "release": release,
         "query_sha256": query_hash,
         "candidate_pages": args.candidate_pages,
+        "available_offsets": available_offsets,
         "page_size": args.page_size,
         "count": args.count,
         "seed": args.seed,
@@ -204,8 +227,16 @@ def main() -> None:
     record_by_id = {record[0]: record for record in records}
     if selection_path.is_file():
         selection = json.loads(selection_path.read_text(encoding="utf-8"))
-        if selection.get("parameters") != selection_parameters:
-            raise SystemExit(f"Cached selection parameters do not match: {selection_path}")
+        cached_parameters = selection.get("parameters")
+        legacy_parameters = {key: value for key, value in selection_parameters.items()
+                             if key != "available_offsets"}
+        if cached_parameters != selection_parameters:
+            if cached_parameters == legacy_parameters and available_offsets == offsets:
+                selection["parameters"] = selection_parameters
+                selection_path.write_text(
+                    json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+            else:
+                raise SystemExit(f"Cached selection parameters do not match: {selection_path}")
         selected_ids = selection.get("selected_molecule_ids")
         if (not isinstance(selected_ids, list) or len(selected_ids) != args.count
                 or any(chembl_id not in record_by_id for chembl_id in selected_ids)):
@@ -279,8 +310,10 @@ def main() -> None:
         "retrieved_utc": datetime.now(timezone.utc).isoformat(),
         "catalog_count_matching_api_filter": total_count,
         "sampling": {
-            "candidate_pages": len(offsets), "page_size": args.page_size,
-            "offsets": offsets, "order_by": "API default order for pinned release",
+            "candidate_pages": len(available_offsets),
+            "requested_candidate_pages": len(offsets), "page_size": args.page_size,
+            "offsets": available_offsets, "unavailable_pages": unavailable_pages,
+            "order_by": "API default order for pinned release",
             "api_filters": {
                 "canonical_smiles_isnull": False,
                 "RDKit_molecular_weight_range": [150, 700],
@@ -314,6 +347,7 @@ def main() -> None:
         "sdf": str(sdf_path),
         "sha256": manifest["sdf"]["sha256"],
         "cache": str(cache_dir),
+        "unavailable_pages": unavailable_pages,
     }, indent=2))
 
 

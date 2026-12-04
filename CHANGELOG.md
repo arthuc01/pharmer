@@ -25,6 +25,9 @@ development work and do not imply a usable release.
   also returned its source molecule with identical RMSD on both platforms.
   Windows was measured at 1, 2, 4, and 8 threads. Dataset provenance and
   measurements are in `docs/benchmarks.md`.
+- Improved ChEMBL benchmark-data preparation by using longer request timeouts,
+  recording unavailable pages, and continuing when the remaining diverse
+  candidate pool is large enough for the requested sample.
 
 - Preserved upstream commit `2190ad7189d8a80abd26b3b89e2f436be559441e` as
   Git tag `upstream-original-2015-02-19`.
