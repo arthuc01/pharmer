@@ -14,6 +14,17 @@ searches it, checks result identity and RMSD, and exports SDF. The Python test
 also constructs and reloads a JSON query, inspects CLI help, and verifies that
 subprocess timeouts and native failure diagnostics preserve captured output.
 
+GitHub Actions run 51 passed the Windows build, all four CTest cases, portable
+ZIP assembly, and the isolated extracted-package smoke test. A fresh Linux
+executable build from the current workspace source also passed a direct
+duplicate-coordinate CLI check in the cached reference image. That image lacks
+Python, so this local build used `BUILD_TESTING=OFF`: `dbcreate` indexed the
+phenol fixture as one molecule and one conformation, the valid query returned
+molecule ID 0 at RMSD `0.00042719606`, and the query with a duplicate Aromatic
+coordinate returned `NumResults: 0`. Run 51's pinned Linux image build
+succeeded, and its Linux CTest suite passed 4/4 tests. Both platform jobs in
+run 51 passed.
+
 GitHub Actions run 47 built the pinned Linux image but exposed that the image
 lacked Python, which CMake requires for interpreter discovery and the test
 suite. The reference image now installs Python 3 from the pinned Ubuntu
