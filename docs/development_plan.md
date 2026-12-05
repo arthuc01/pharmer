@@ -135,6 +135,10 @@ commit. Run 87 produced a 19,950,971-byte Windows ZIP with SHA-256
 The directional CLI regression now brackets aromatic vector behavior with
 25-degree accepted and 70-degree rejected rotations, while retaining reversal,
 orthogonality, and donor/acceptor cases; its full Windows CTest run passed 6/6.
+CI run 90 passed the Linux and Windows jobs with these directional boundary
+cases; its Windows ZIP SHA-256 is
+`f47caebc4599b12331a1e8d89335a396e076d6079ea1b68c009de97ffd5d0635` (see
+[run 90](https://github.com/arthuc01/pharmer/actions/runs/47551603488)).
 Remaining evidence gaps include export timings for the checked-in queries,
 controlled cold-cache measurement, broader directional geometries, and
 one-million-molecule multi-conformer performance.

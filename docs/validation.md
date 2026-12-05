@@ -2,6 +2,13 @@
 
 ## Latest validated state (2026-12-05)
 
+GitHub Actions run 90 passed both platform jobs with the expanded aromatic
+rotation regression. The pinned Linux reference tests passed; the Windows
+build, regressions, portable ZIP assembly, and isolated extracted-package test
+also passed. The ZIP is 19,952,011 bytes with SHA-256
+`f47caebc4599b12331a1e8d89335a396e076d6079ea1b68c009de97ffd5d0635`; see
+[run 90](https://github.com/arthuc01/pharmer/actions/runs/47551603488).
+
 GitHub Actions run 87 passed the pinned Linux reference and native Windows
 build, regression, portable ZIP, and extracted-package jobs. The Windows ZIP
 is 19,950,971 bytes with SHA-256
