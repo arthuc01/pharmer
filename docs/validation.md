@@ -2,6 +2,12 @@
 
 ## Current evidence
 
+GitHub Actions run 74 passed on commit `f562cec8e640cda765f0c0aadc844409256ff7da`.
+The pinned Linux reference build and CTest passed, as did the native Windows
+build, CTest, portable ZIP assembly, and isolated extracted-package tests. The
+Windows artifact is available from
+[run 74](https://github.com/arthuc01/pharmer/actions/runs/47487597911).
+
 On 2026-12-05, the benchmark preparer created a CC BY-SA 3.0 ChEMBL 37 set
 with 9,974 unique molecules and 19,944 conformers. Windows and Linux built
 separate indexes and both reported 9,974 molecules/19,944 conformers. A
