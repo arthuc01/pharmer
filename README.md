@@ -4,29 +4,21 @@ Pharmer is an exact, indexed 3D pharmacophore search engine. This repository
 preserves the original C++ search implementation and adds a native Windows
 port, a Linux reference build, and a small Python subprocess API.
 
-**Status:** development port; not a stable release. Linux and native Windows
-pass the seven-molecule feature panel with matching hit identities and RMSD
-ranking. Multi-vector hydrogen-bond query points now use the same average
-vector as indexed target points, restoring the three previously missing full
-self-hits. The 17-point ChEMBL self-query also matches on both platforms with
-one and two search threads. A separate 14-point ChEMBL query now also returns
-its source molecule from the 9,987-record database on both platforms after a
-64-bit direction-mask fix. Windows Actions runs 56, 57 and 58 passed the native
-x86-64 build, regression suites, ZIP packaging, and isolated extracted-package
-test. A fresh pinned Linux reference build and CTest suite passed locally;
-hosted Linux runs 55 through 58 could not fetch the pinned Ubuntu snapshot and
-stopped before compilation. A 249,466-molecule ChEMBL 37 benchmark returned
-identical hit identities, ranking, conformer-hit counts and RMSDs for three-
-and 21-point queries on Windows and Linux. A 998,071-molecule ChEMBL sample
-was also measured on Windows. In the completed search report, warm three-point
-searches took 0.166–0.171 s and the 21-point query took 0.115–0.119 s with
-eight threads; the three-point query returned 19,984 hits from 17,990
-molecules. Its 93.22 GiB index took about 2 h 45 min to build, and a cold
-post-build three-point invocation took 91.94 s. The million-scale Linux
-benchmark could not complete because Docker Desktop's file bridge and
-container storage failed. Diverse multi-conformer and cross-platform
-million-molecule validation remain incomplete; see
-[benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
+**Status:** development port; not a stable release. The original C++ search
+implementation is retained. The pinned Linux reference build and native
+Windows x86-64 build pass their regression suites; [Actions run 65](https://github.com/arthuc01/pharmer/actions/runs/47455614226)
+passed Linux and Windows CI, including portable ZIP packaging and an isolated
+extracted-package test. The package also passed with paths containing spaces
+and non-ASCII characters. A seven-molecule feature panel, repeated-feature
+case, two-conformer fixture, rigid transforms, directional constraints, and
+large-library comparisons show matching Linux/Windows hit identities and
+RMSDs. The 249,466-molecule ChEMBL 37 benchmark produced identical results for
+three- and 21-point queries. On Windows, warm searches against a 998,071-
+molecule ChEMBL sample took 0.166–0.171 s and 0.115–0.119 s respectively;
+the cold three-point invocation took 91.94 s and its index was 93.22 GiB. A
+cross-platform million-molecule comparison and diverse multi-conformer
+benchmark remain incomplete; see [benchmarks](docs/benchmarks.md) and
+[validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
 Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*
@@ -70,8 +62,8 @@ molecules in the database. For externally derived pharmacophores, see the
 
 ## Build and run
 
-- [Native Windows quickstart](docs/windows_quickstart.md) (a portable package
-  artifact is available from the successful [GitHub Actions run](https://github.com/arthuc01/pharmer/actions/runs/47388694876)).
+- [Native Windows quickstart](docs/windows_quickstart.md) (the validated
+  portable package is available from [GitHub Actions run 65](https://github.com/arthuc01/pharmer/actions/runs/47455614226)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).
