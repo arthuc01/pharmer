@@ -18,8 +18,11 @@ docker run --rm -v "$PWD:/work" -w /work pharmer-reference bash -lc \
 
 The pinned reference environment currently uses GCC 11.4, CMake 3.22, Boost
 1.74 and Eigen 3.4. Build metadata records package versions from its apt
-snapshot. CMake defaults to standalone mode; FastCGI server and tcmalloc
-support are optional and disabled by default.
+snapshot. In addition to the Docker reference image, the same pinned
+Open Babel and JsonCpp source revisions were built natively in Ubuntu 22.04
+under WSL on 2026-12-05; the Linux CTest suite passed 5/5 groups. CMake
+defaults to standalone mode; FastCGI server and tcmalloc support are optional
+and disabled by default.
 
 ## Native Windows development build
 
@@ -28,15 +31,15 @@ demonstrated locally and on a clean GitHub Windows runner. Open Babel 3 is
 incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
-with a restricted `PATH`. The Windows build, tests, packaging and isolated-path smoke test passed in
-[Actions run 58](https://github.com/arthuc01/pharmer/actions/runs/47388694876).
+with a restricted `PATH`. The Windows build, tests, packaging and isolated-path
+smoke test passed in [Actions run 63](https://github.com/arthuc01/pharmer/actions/runs/47450019801).
 The ZIP was extracted and tested from a path containing spaces and a non-ASCII
 character, with `PATH` restricted to the package and Windows system directory.
-Windows runs 56, 57 and 58 all passed these checks. The current Linux reference
-build and all four CTest groups passed locally in the pinned Docker environment
-on 2026-12-04. Hosted Linux runs 55 through 58 failed before compilation because
-`snapshot.ubuntu.com` returned HTTP 500/502/503 while apt fetched the pinned
-snapshot. The ZIP is a development artifact, not a stable release.
+Actions runs 61 through 64 passed on both platforms. The local pinned Docker
+reference build passed its four CTest groups on 2026-12-04, and the native
+Ubuntu 22.04 WSL build passed five groups on 2026-12-05. Runs 55 through 58
+failed in the hosted Linux apt step because `snapshot.ubuntu.com` returned
+HTTP 500/502/503. The ZIP is a development artifact, not a stable release.
 
 Relevant CMake settings for that build were:
 
@@ -59,6 +62,7 @@ ctest --test-dir build-win --output-on-failure
 | Open Babel | 2.4.1 pinned source | 2.4.1 same source commit, locally patched for modern toolchain |
 | JsonCpp | 1.7.4 pinned source, static | MSYS2 package, static link |
 
-The Windows Actions runner still installs live MSYS2 package versions, so its
-compiler and system dependency packages are not fully locked. See
-`docs/development_plan.md` for remaining work.
+The Windows Actions runner installs MSYS2 UCRT64 packages and checks all 69
+installed package versions against `ci/msys2-ucrt64.lock` before building.
+MSYS2 package binaries are fetched from its live package repository rather
+than a project mirror. See `docs/development_plan.md` for remaining work.
