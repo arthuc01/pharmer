@@ -87,6 +87,13 @@ existing index. Search results and timings are recorded in
 `docs/benchmarks.md`; database files are not treated as cross-platform
 interchangeable.
 
+The direction-mask unit test was expanded to cover all 33 valid sphere-grid
+IDs (0–32), neighboring unset bits, combined masks, and out-of-range values.
+Its checks now use explicit failure returns, so Release builds with `NDEBUG`
+execute the assertions instead of compiling them away. The updated test
+passed as part of both local Linux and native Windows CTest runs (5/5 each);
+hosted CI will validate the same source commit after push.
+
 ## Development rules
 
 - Preserve the original tagged source and attribution.

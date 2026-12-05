@@ -32,6 +32,10 @@ development work and do not imply a usable release.
   existing-database mode now supports checking one index at multiple thread
   counts. A 249,490-molecule / 498,918-conformer ChEMBL 37 cross-platform run
   and measured timings are documented in `docs/benchmarks.md`.
+- Expanded the direction-mask regression across all 33 valid sphere-grid IDs,
+  adjacent absent bits, composite masks, and out-of-range values. The check
+  uses explicit failure returns so it remains active in Release builds with
+  `NDEBUG`.
 - Added selectable thread-count baselines to cross-platform benchmark report
   comparison, allowing checks against search-only reports that contain only
   multithreaded runs.

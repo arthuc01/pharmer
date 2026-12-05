@@ -1,5 +1,29 @@
 # Validation
 
+## Latest validated state (2026-12-05)
+
+CI run 81 passed on commit `affe714f46bba14fcf4ffefc0fbd5a4c418c73a9` for the
+pinned Linux reference build and the native Windows build, regression suite,
+portable ZIP, and isolated extracted-package check. The run is linked from
+[`development_plan.md`](development_plan.md). The saved benchmark harness was
+also checked against a diverse ChEMBL 37 sample of 249,490 molecules and
+498,918 conformers. Independently built Windows and Linux indexes returned
+identical hit identities, conformer counts, ranking, and RMSDs for three- and
+21-point queries; maximum RMSD delta was 0.0 at tolerance `1e-5`. Both one- and
+eight-thread reused-index checks were consistent. Warm searches were about
+0.10–0.16 seconds, while optional SDF result export showed substantial
+cold-cache cost. Detailed provenance and timings are in
+[`benchmarks.md`](benchmarks.md).
+
+The direction-mask unit regression now exercises every direction ID from 0
+through 32, adjacent absent bits, a composite mask, and out-of-range values.
+Explicit test return codes keep these checks active with Release `NDEBUG` flags.
+After the expansion, local Windows and Ubuntu 22.04 CTest suites each passed
+all five groups.
+The broader donor, acceptor, and aromatic vector checks below remain fixture
+based; grid orientation means their measured angular edge is not a universal
+cutoff.
+
 ## Current evidence
 
 GitHub Actions run 74 passed on commit `f562cec8e640cda765f0c0aadc844409256ff7da`.
@@ -329,11 +353,13 @@ the separate 19,984-hit SDF export took 432.41 s and produced 50,371,821
 bytes. See [benchmarks](benchmarks.md) for query hashes, per-repeat timings,
 cache-state limits, and comparison report locations.
 
-Remaining before a stable release: broaden directional-boundary coverage;
-decide whether the database format can gain integrity/version metadata without breaking
-compatibility; broaden ranking and thread-consistency cases; test larger
-queries and multi-conformer screening against diverse chemistry; assess the
-cold-start 250k performance case; validate CI on the latest source
-commit; and publish a portable release only after its validation gates pass.
+Remaining before a stable release: investigate a practical integrity check for
+same-size database corruption; broaden directional-boundary coverage and
+ranking/thread-consistency cases; measure multi-conformer screening beyond
+249,490 diverse molecules; assess cold-start performance under controlled
+cache conditions; and validate each release candidate before publishing. The
+249,490-molecule sample's cold/cache outliers remained below one minute, but
+cache conditions were not controlled and optional large-result SDF export was
+much slower.
 No stable release should be made until the remaining validation is resolved or
 clearly bounded and documented.
