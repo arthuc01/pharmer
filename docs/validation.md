@@ -14,6 +14,11 @@ Windows artifact is available from
 19,936,005-byte Actions archive has SHA-256
 `72455211c36c6b1b456a1368d0f101ffb9d8e2872650ac5e83e0a849f36262d5`.
 
+After the directional regressions were expanded on 2026-12-05, local CTest
+passed all five groups on Windows/UCRT64 and the pinned Linux reference build.
+The reference CLI suite passed 11 cases on each platform, with the known
+same-size database-corruption case still marked as an expected failure.
+
 On 2026-12-05, the benchmark preparer created a CC BY-SA 3.0 ChEMBL 37 set
 with 9,974 unique molecules and 19,944 conformers. Windows and Linux built
 separate indexes and both reported 9,974 molecules/19,944 conformers. A
@@ -160,13 +165,18 @@ full query returns the source molecule on both platforms at RMSD
 
 An acetaminophen query with two separated donor points also checks directional
 constraints. Its generated query self-matches; replacing both donor vectors
-with an orthogonal direction returns no hits on either platform. This verifies
-that directional information affects matching for this fixture. Rotating one
+with an orthogonal direction returns no hits on either platform. Rotating one
 donor vector around a perpendicular axis preserves the hit at 50 degrees and
-removes it at 55 degrees on both platforms. Source inspection shows vectors are
+removes it at 55 degrees on both platforms. For the same molecule, a restricted
+three-point query accepts the reversed aromatic plane normal and rejects an
+orthogonal normal. Orthogonalizing both acceptor vectors in the full query also
+removes the hit; changing one acceptor alone does not, because this fixture has
+alternate feature correspondences. Source inspection shows vectors are
 quantized onto 32 sphere directions and matched using a 60-degree neighborhood
-for donor/acceptor vectors; the observed edge depends on grid orientation, so
-there is no single smooth global cutoff to claim.
+for donor/acceptor vectors and a 45-degree neighborhood for aromatic vectors;
+the observed edge depends on grid orientation, so there is no single smooth
+global cutoff to claim. These are focused fixture checks, not a broad
+directional validation matrix.
 
 A degenerate query that appends an exact duplicate of its Aromatic feature
 coordinate to the valid phenol query is rejected as an empty match on both

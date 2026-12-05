@@ -3,9 +3,9 @@
 This describes behavior found in upstream commit
 `2190ad7189d8a80abd26b3b89e2f436be559441e`. Common fields and search behavior
 have been exercised against the pinned Linux reference and native Windows
-builds. Directional donor behavior has focused executable checks; optional
-feature edge cases remain source-audited only. Those details are not a complete
-executable compatibility guarantee.
+builds. Donor, acceptor and aromatic direction behavior has focused executable
+checks; optional feature edge cases remain source-audited only. Those details
+are not a complete executable compatibility guarantee.
 
 ## Supported query inputs
 
@@ -116,8 +116,12 @@ This makes observed acceptance depend on the vector's position relative to
 the sphere grid rather than one smooth global cutoff. On the acetaminophen
 fixture, one donor vector rotated around a perpendicular axis remains accepted
 at 50 degrees and is rejected at 55 degrees on both builds. Orthogonal donor
-vectors also remove the self-hit. Duplicate-coordinate feature behavior and
-optional/not-present feature behavior remain unvalidated. The tested
+vectors also remove the self-hit. Reversing an aromatic plane normal preserves
+a restricted three-point hit, while an orthogonal normal rejects it.
+Orthogonalizing all acceptor vectors in the full acetaminophen query removes
+the hit; a single changed acceptor can still match through alternate feature
+correspondences. Duplicate-coordinate feature behavior and optional/not-present
+feature behavior remain unvalidated. The tested
 inclusive point-radius edge is documented in `validation.md`.
 
 ## Query-generation note

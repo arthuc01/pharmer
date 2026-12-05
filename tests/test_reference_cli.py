@@ -288,6 +288,82 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertTrue(valid_rows, valid.stdout)
             self.assertIn(0, {int(row.split(",")[5]) for row in valid_rows})
 
+            # Aromatic directions describe a plane normal, so reversing the
+            # pair must preserve the hit. Turning that normal into an
+            # orthogonal direction must reject the otherwise identical query.
+            aromatic_data = {"points": [data["points"][index]
+                                         for index in (0, 1, 3)]}
+            aromatic_index = next(
+                index for index, point in enumerate(aromatic_data["points"])
+                if point["name"] == "Aromatic")
+            aromatic_vectors = aromatic_data["points"][aromatic_index]["vector"]
+            self.assertEqual(len(aromatic_vectors), 2)
+            aromatic = aromatic_vectors[0]
+            reversed_data = json.loads(json.dumps(aromatic_data))
+            reversed_data["points"][aromatic_index]["vector"] = [
+                dict(aromatic_vectors[1]), dict(aromatic_vectors[0])]
+
+            vector_length = math.sqrt(sum(aromatic[axis] ** 2 for axis in "xyz"))
+            unit = {axis: aromatic[axis] / vector_length for axis in "xyz"}
+            orthogonal = (-unit["y"], unit["x"], 0.0)
+            orthogonal_length = math.sqrt(sum(value * value for value in orthogonal))
+            if orthogonal_length < 1e-8:
+                orthogonal = (0.0, -unit["z"], unit["y"])
+                orthogonal_length = math.sqrt(
+                    sum(value * value for value in orthogonal))
+            orthogonal = tuple(value / orthogonal_length for value in orthogonal)
+            orthogonal_data = json.loads(json.dumps(aromatic_data))
+            orthogonal_data["points"][aromatic_index]["vector"] = [
+                dict(zip("xyz", orthogonal)),
+                dict(zip("xyz", (-value for value in orthogonal))),
+            ]
+            for label, query_data, expected_hit in (
+                    ("reversed", reversed_data, True),
+                    ("orthogonal", orthogonal_data, False)):
+                directional_query = work / f"aromatic-{label}.json"
+                directional_query.write_text(
+                    json.dumps(query_data), encoding="utf-8")
+                directional_result = run(
+                    executable(), "dbsearch", "-dbdir", database,
+                    "-in", directional_query, "-sort-rmsd")
+                directional_rows = [
+                    line for line in directional_result.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+                self.assertEqual(bool(directional_rows), expected_hit,
+                                 (label, directional_rows))
+
+            # Rotating every acceptor vector removes the hit. Mutating them
+            # together avoids allowing another acceptor point to satisfy the
+            # same query in this multi-feature fixture.
+            acceptor_data = json.loads(json.dumps(data))
+            for point in acceptor_data["points"]:
+                if point["name"] != "HydrogenAcceptor":
+                    continue
+                vector = point["vector"][0]
+                length = math.sqrt(sum(vector[axis] ** 2 for axis in "xyz"))
+                unit = {axis: vector[axis] / length for axis in "xyz"}
+                orthogonal = (-unit["y"], unit["x"], 0.0)
+                orthogonal_length = math.sqrt(
+                    sum(value * value for value in orthogonal))
+                if orthogonal_length < 1e-8:
+                    orthogonal = (0.0, -unit["z"], unit["y"])
+                    orthogonal_length = math.sqrt(
+                        sum(value * value for value in orthogonal))
+                orthogonal = tuple(
+                    value / orthogonal_length for value in orthogonal)
+                point["vector"] = [dict(zip("xyz", orthogonal))]
+                point["vector_on"] = True
+            orthogonal_acceptors = work / "orthogonal acceptor vectors.json"
+            orthogonal_acceptors.write_text(
+                json.dumps(acceptor_data), encoding="utf-8")
+            changed_result = run(
+                executable(), "dbsearch", "-dbdir", database,
+                "-in", orthogonal_acceptors, "-sort-rmsd")
+            changed_rows = [
+                line for line in changed_result.stdout.splitlines()
+                if re.match(r"^\d+,", line)]
+            self.assertEqual(changed_rows, [], changed_result.stdout)
+
             # On this fixture the 32-direction grid accepts this rotated donor
             # at 50 degrees and rejects it at 55 degrees.
             vector = donor_points[0]["vector"][0]
