@@ -144,6 +144,10 @@ Measured SDF export for the checked-in queries on both platforms. For the
 0.25-0.28 s on native Linux; cold-like runs took 12.467 s and 86.4-88.5 s,
 respectively. The report comparator confirmed identical hits and RMSDs. The
 large cold-to-warm spread shows cache behavior remains unvalidated under
-controlled conditions. Remaining evidence gaps include same-size database
-corruption detection, broader directional geometries, and one-million-molecule
-multi-conformer performance.
+controlled conditions. A same-size out-of-range `molPos` corruption is now
+rejected before the molecule mmap is accessed; Windows and Ubuntu CTest each
+pass 6/6 groups with
+the regression. Arbitrary same-size coordinate/fingerprint corruption still
+lacks checksum detection and remains an expected-failure test. Remaining
+evidence gaps include that general integrity check, broader directional
+geometries, and one-million-molecule multi-conformer performance.

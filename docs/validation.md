@@ -54,6 +54,13 @@ cutoff.
 
 ## Current evidence
 
+Both Windows/UCRT64 and native Ubuntu 22.04 CTest suites pass 6/6 groups
+with the out-of-range molecule-offset corruption regression. A same-size
+corrupted `molPos` is now rejected before Pharmer uses it to read a mapped
+molecule or accepts its molecule ID. This is a bounds guard, not a checksum:
+the existing expected-failure test that changes a same-size coordinate field
+still demonstrates that arbitrary point-data corruption may go undetected.
+
 GitHub Actions run 74 passed on commit `f562cec8e640cda765f0c0aadc844409256ff7da`.
 The pinned Linux reference build and CTest passed, as did the native Windows
 build, CTest, portable ZIP assembly, and isolated extracted-package tests.

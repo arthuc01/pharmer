@@ -1097,8 +1097,21 @@ void PharmerDatabaseSearcher::queryProcessPoints(QueryInfo& t,
 	//put the range of point datas into the priorty queue,
 	//let the PQ filter out bad values
 	unsigned cnt = 0;
+	const unsigned long long molDataBytes = molData.length();
 	for (const ThreePointData *itr = start; itr != end; itr++)
 	{
+		//molPos is the byte offset of this conformation in the mapped molecule
+		//data. Validate it before using the embedded molecule ID or returning a
+		//hit: corrupted point-data offsets must not reach an unchecked mmap read.
+		const unsigned long long minRecordHeaderBytes =
+				sizeof(MolDataHeader) + sizeof(unsigned short);
+		if (molDataBytes < minRecordHeaderBytes
+				|| itr->molPos > molDataBytes - minRecordHeaderBytes)
+		{
+			cerr << "Invalid molecule offset in point data for database: "
+					<< dbpath.string() << "\n";
+			exit(-1);
+		}
 		unsigned mid = getBaseMID(itr->molID());
 //cout << " Match "; dump(cout, *itr);
 		if (t.M.add(mid, *itr, t.triplet, t.which))
