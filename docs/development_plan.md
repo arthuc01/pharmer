@@ -129,6 +129,9 @@ the older unretained-query export timing as non-reproducible. The expanded
 Windows CTest suite passed 6/6 groups after setting temporary storage to E:
 (the system C: drive is full). CI run 87 passed both pinned Linux reference regressions and the Windows
 build, regression, ZIP assembly and isolated extracted-package checks on this
-commit. Remaining evidence gaps include export timings for the
-checked-in queries, controlled cold-cache measurement, broader directional
-cases, and one-million-molecule multi-conformer performance.
+commit. Run 87 produced a 19,950,971-byte Windows ZIP with SHA-256
+`6af94ca5fb43a19c2d9a3320424408a2626e6c60710838650c532b54bf45e507`; see
+[run 87](https://github.com/arthuc01/pharmer/actions/runs/47550651151).
+Remaining evidence gaps include export timings for the checked-in queries,
+controlled cold-cache measurement, broader directional cases, and
+one-million-molecule multi-conformer performance.
