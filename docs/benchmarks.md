@@ -16,7 +16,7 @@ and writes `benchmark.json` into a new output directory. It atomically saves
 an initial `running` report, then updates it after each database build and
 search. A completed run is marked `complete`; if the process is interrupted,
 the last saved report remains available with its progress fields. The report
-records. To measure searches against a database that already exists, pass
+includes the following fields. For an existing database, pass
 `--existing-database`, `--existing-molecules`, and
 `--existing-conformations` with a single `--threads` value. Such a report marks
 the database as reused and leaves build timing fields empty rather than
