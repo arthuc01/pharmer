@@ -40,7 +40,9 @@ conformer hits per molecule, and RMSDs within a configurable tolerance
 (default `1e-5`). It also reports whether ranked molecule order agrees; order
 differences do not fail the cross-platform comparison because equivalent hits
 can tie. The comparison requires each platform's repeated and multithreaded
-consistency checks to pass.
+consistency checks to pass. It selects the first repeat at the requested thread
+count (one by default); use `--threads 8` when comparing reports that contain
+only eight-thread runs.
 
 The harness sets `PHARMER_TIMING=1` for its child processes. Pharmer writes
 stage timings to stderr without changing result rows: `database_load_seconds`
@@ -162,26 +164,68 @@ hits from 17,990 molecules each time. The two warm repeats took 0.166 and
 0.171 s wall time; the native search stage was 0.06 s. The query SHA-256 is
 `d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`.
 The 21-point query had zero hits in all three repeats; two warm runs took
-0.115 and 0.119 s wall time (native search stage 0.01–0.02 s). Its SHA-256 is
+0.115 and 0.119 s wall time (native search stage 0.01â€“0.02 s). Its SHA-256 is
 `daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`. The
 warm searches meet the one-minute target at roughly one million molecules.
 The first direct three-point invocation immediately after database creation
 took 91.94 s wall time while Windows paged in the freshly written 93 GiB
 index; Pharmer timed database loading at 9.6 s and search execution at 0.07 s.
 That cold-load case exceeded the target. Later measurements used a warm OS
-cache. The Linux 1m comparison remains unavailable.
+cache.
 
-The Linux 8-thread run was attempted in the pinned Docker reference container.
-It read about 3.51 GB of the 4.54 GB SDF, then stopped making useful progress
-while waiting in Docker Desktop's `p9_client_rpc` path for the Windows bind
-mount. A separate 1 MB read from that mount and the first `docker cp` staging
-attempt also stalled. After restarting the container, a full staging copy to
-its local filesystem succeeded and a second Linux run was started. After
-about 30 minutes, that container exited with code 255 (not an OOM kill); the
-Docker engine's container store then became read only, preventing restart.
-The million-scale Linux build and search therefore remain unmeasured. The
-existing cross-platform scientific and performance comparisons through
-249,466 molecules remain the Linux/Windows evidence for this release stage.
+### Native Linux million-molecule comparison (2026-12-05)
+
+The pinned Linux reference build indexed the same ChEMBL 37 SDF natively in
+Ubuntu 22.04 under WSL2. The 4.54 GB SDF was staged on the Linux filesystem to
+avoid Docker Desktop's 9p bind-mount path. Pharmer indexed all 998,071 unique
+molecules and conformers in 3,988.97 s wall time (66.5 min); the native index
+stage reported 1,605.46 s. The database is 98,748,217,069 bytes (91.97 GiB),
+and the benchmark process peak working set was 18,797,522,944 bytes (17.51
+GiB). The build used eight threads as recorded by the CLI; the full build is
+CPU and filesystem intensive on this development machine.
+
+With eight search threads, the three-point query returned 19,984 conformer
+hits from 17,990 molecules in all three repeats. Wall times were 0.507 s on
+the first measured run and 0.102 s on each repeat. The 21-point query returned
+zero hits in all three repeats, in 0.503, 0.051 and 0.051 s. Both queries had
+identical ranked hit identities and RMSDs across repeats. Windows and Linux
+reports used identical input and query hashes. The comparison passed for
+both queries: exact molecule and conformer hit counts, exact ranked order, and
+maximum RMSD difference 0.0 (tolerance `1e-5`). The Linux and Windows indexes
+were built independently because the platform-specific database marker rejects
+cross-platform reuse.
+
+The Windows and Linux searches both meet the one-minute warm-search target on
+this library. The warm Linux runs were faster in this measurement, but the
+first-run cache states differed: the Linux index had just been constructed in
+the same environment, whereas the first Windows direct search paged in its
+index from disk. Treat the wall-time comparison as an observed run, not a
+controlled cold-versus-cold platform benchmark.
+
+The three-point SDF export contained 19,984 hits, occupied 50,371,821 bytes
+(48.0 MiB), and took 432.41 s wall time. This separate export run includes
+reading the indexed conformers and writing SDF; indexed screening timings do
+not include that cost. A 21-point export with no hits produced an empty file.
+Search result export is therefore a distinct performance cost and should be
+measured for the expected hit volume.
+
+The raw Linux report is `build/chembl37-998k-benchmark-linux-8t.json` and the
+cross-platform comparison is
+`build/chembl37-998k-cross-platform-comparison-8t.json` (both ignored by Git).
+The comparison command now accepts `--threads 8` for reports that contain
+only a multithreaded baseline. Earlier Docker attempts failed at the 9p mount
+or container storage layer; the local-filesystem WSL run completed and
+supersedes those attempts.
+
+Recreate the saved comparison with:
+
+```powershell
+python scripts/compare_benchmark_reports.py `
+  --windows-report build/chembl37-998k-search-report-win-8t/benchmark.json `
+  --linux-report build/chembl37-998k-benchmark-linux-8t.json `
+  --output build/chembl37-998k-cross-platform-comparison-8t.json `
+  --threads 8
+```
 
 ## Dataset and interpretation
 

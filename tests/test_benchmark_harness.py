@@ -119,6 +119,15 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertTrue(query["rmsds_within_tolerance"])
         self.assertFalse(query["same_rank_order"])
 
+    def test_cross_platform_comparison_can_select_multithreaded_runs(self):
+        windows = self.report([{"molecule_id": 0, "rmsd": 0.1}])
+        linux = self.report([{"molecule_id": 0, "rmsd": 0.100001}])
+        windows["searches"][0]["threads"] = 8
+        linux["searches"][0]["threads"] = 8
+        comparison = compare_reports(windows, linux, threads=8)
+        self.assertTrue(comparison["passed"], comparison)
+        self.assertEqual(comparison["threads"], 8)
+
     def test_cross_platform_comparison_rejects_hit_or_rmsd_differences(self):
         windows = self.report([{"molecule_id": 0, "rmsd": 0.1}])
         missing_hit = self.report([{"molecule_id": 1, "rmsd": 0.1}])

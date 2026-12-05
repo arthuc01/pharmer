@@ -261,7 +261,7 @@ molecules; the 21-feature query returned one molecule on each platform.
 Single/multithreaded repeated results were consistent in both reports.
 
 Warm subprocess search medians were under one second on Windows and roughly
-0.9–1.6 seconds in the Linux Docker/WSL2 reference environment. However, the
+0.9â€“1.6 seconds in the Linux Docker/WSL2 reference environment. However, the
 first Windows one-thread three-feature invocation took 497.6 seconds wall
 time, while Pharmer's internal search timer reported 0.64 seconds. Database
 loading occurs before that internal timer. The one-minute target is therefore
@@ -271,11 +271,25 @@ represent native Linux performance. The benchmark details and report hashes
 are recorded in [benchmarks](benchmarks.md); large data and reports remain
 outside Git.
 
+### 998,071-molecule native Linux comparison
+
+On 2026-12-05, the pinned Linux reference executable built a database from the
+same ChEMBL 37 SDF used by the Windows million-molecule run. Both platforms
+indexed 998,071 molecules and conformers. Eight-thread searches for the same
+three- and 21-feature queries returned identical hit sets, conformer hit
+counts, ranked order, and RMSDs; the maximum observed RMSD difference was
+zero. Both engines produced repeat-consistent results. The Linux build took
+3,988.97 s, produced a 98,748,217,069-byte database, and peaked at
+18,797,522,944 bytes working set. Warm searches were well below one second;
+the separate 19,984-hit SDF export took 432.41 s and produced 50,371,821
+bytes. See [benchmarks](benchmarks.md) for query hashes, per-repeat timings,
+cache-state limits, and comparison report locations.
+
 Remaining before a stable release: broaden directional-boundary coverage;
 decide whether the database format can gain integrity/version metadata without breaking
 compatibility; broaden ranking and thread-consistency cases; test larger
-queries and multi-conformer screening against diverse chemistry; measure
-diverse 250k/1m library sizes where feasible; validate CI on the latest source
+queries and multi-conformer screening against diverse chemistry; assess the
+cold-start 250k performance case; validate CI on the latest source
 commit; and publish a portable release only after its validation gates pass.
 No stable release should be made until the remaining validation is resolved or
 clearly bounded and documented.

@@ -5,16 +5,17 @@ import json
 from pathlib import Path
 
 
-def _baseline_by_query(report: dict) -> dict[str, dict]:
+def _baseline_by_query(report: dict, threads: int) -> dict[str, dict]:
     baselines = {}
     for run in report.get("searches", []):
-        if run.get("threads") == 1 and run.get("repeat") == 1:
+        if run.get("threads") == threads and run.get("repeat") == 1:
             query_hash = run.get("query_sha256")
             if not query_hash or query_hash in baselines:
-                raise ValueError("Report must contain one unique single-thread baseline per query")
+                raise ValueError(
+                    f"Report must contain one unique {threads}-thread baseline per query")
             baselines[query_hash] = run
     if not baselines:
-        raise ValueError("Report contains no single-thread baseline searches")
+        raise ValueError(f"Report contains no {threads}-thread baseline searches")
     return baselines
 
 
@@ -41,10 +42,13 @@ def _thread_checks_by_query(report: dict) -> dict[str, dict]:
     return checks
 
 
-def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict:
+def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5,
+                    threads: int = 1) -> dict:
     """Compare molecular hit sets and per-molecule conformer RMSDs."""
-    windows_runs = _baseline_by_query(windows)
-    linux_runs = _baseline_by_query(linux)
+    if threads < 1:
+        raise ValueError("Thread count must be positive")
+    windows_runs = _baseline_by_query(windows, threads)
+    linux_runs = _baseline_by_query(linux, threads)
     windows_thread_checks = _thread_checks_by_query(windows)
     linux_thread_checks = _thread_checks_by_query(linux)
     windows_queries, linux_queries = set(windows_runs), set(linux_runs)
@@ -109,6 +113,7 @@ def compare_reports(windows: dict, linux: dict, tolerance: float = 1e-5) -> dict
                 for result in query_results.values()))
     return {
         "passed": passed,
+        "threads": threads,
         "input_sha256_matches": same_input,
         "rmsd_tolerance": tolerance,
         "windows_executable_sha256": windows.get("environment", {}).get("executable_sha256"),
@@ -123,12 +128,14 @@ def main() -> None:
     parser.add_argument("--linux-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--rmsd-tolerance", type=float, default=1e-5)
+    parser.add_argument("--threads", type=int, default=1,
+                        help="Thread count whose first repeat is compared (default: 1)")
     args = parser.parse_args()
-    if args.rmsd_tolerance < 0:
-        raise SystemExit("RMSD tolerance must not be negative")
+    if args.rmsd_tolerance < 0 or args.threads < 1:
+        raise SystemExit("RMSD tolerance must not be negative and threads must be positive")
     windows = json.loads(args.windows_report.read_text(encoding="utf-8"))
     linux = json.loads(args.linux_report.read_text(encoding="utf-8"))
-    result = compare_reports(windows, linux, args.rmsd_tolerance)
+    result = compare_reports(windows, linux, args.rmsd_tolerance, args.threads)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
