@@ -6,7 +6,7 @@ port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. The original C++ search
 implementation is retained. The pinned Linux reference build and native
-Windows x86-64 build pass their regression suites; [Actions run 68](https://github.com/arthuc01/pharmer/actions/runs/47459386464)
+Windows x86-64 build pass their regression suites; [Actions run 72](https://github.com/arthuc01/pharmer/actions/runs/47481469323)
 passed Linux and Windows CI, including portable ZIP packaging and an isolated
 extracted-package test. The package also passed with paths containing spaces
 and non-ASCII characters. A seven-molecule feature panel, repeated-feature
@@ -16,9 +16,9 @@ RMSDs. The 249,466-molecule ChEMBL 37 benchmark produced identical results for
 three- and 21-point queries. On Windows, warm searches against a 998,071-
 molecule ChEMBL sample took 0.166–0.171 s and 0.115–0.119 s respectively;
 the cold three-point invocation took 91.94 s and its index was 93.22 GiB. A
-cross-platform million-molecule comparison and diverse multi-conformer
-benchmark remain incomplete; see [benchmarks](docs/benchmarks.md) and
-[validation](docs/validation.md).
+cross-platform million-molecule comparison passed with exact hit identities
+and RMSDs; a diverse multi-conformer large-library benchmark remains open.
+See [benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
 Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*
@@ -63,7 +63,7 @@ molecules in the database. For externally derived pharmacophores, see the
 ## Build and run
 
 - [Native Windows quickstart](docs/windows_quickstart.md) (the validated
-  portable package is available from [GitHub Actions run 68](https://github.com/arthuc01/pharmer/actions/runs/47459386464)).
+  portable package is available from [GitHub Actions run 72](https://github.com/arthuc01/pharmer/actions/runs/47481469323)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).
