@@ -171,7 +171,10 @@ branch. Both regressions passed in the local Windows and Ubuntu reference
 suites; both full CTest runs passed 6/6 groups.
 The reference CLI tests also now confirm that deleting all spatial-index files
 from a database with point data fails cleanly when search requires the missing
-root; all 14 reference CLI tests pass on each platform, with one documented
+root. A generated 7,000-record index from seven repeated fixture structures
+exercises external page links; searches reject out-of-range links and cycles.
+These repeated structures are test infrastructure only, not performance
+evidence. All 15 reference CLI tests pass on each platform, with one documented
 expected failure for undetected arbitrary same-size coordinate corruption.
 CI run 96 passed the validation-documentation update on both hosted jobs; its
 19,956,945-byte package digest is

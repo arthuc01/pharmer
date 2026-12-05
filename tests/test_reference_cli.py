@@ -669,6 +669,46 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Spatial index is missing its root page", result.stderr)
 
+    def test_spatial_child_references_and_cycles_are_rejected(self):
+        corruptor = os.environ.get("PHARMER_SPATIAL_CORRUPTOR")
+        self.assertTrue(corruptor, "CMake must provide the spatial corruption helper")
+        source_panel = [FIXTURES / "phenol.sdf"] + sorted(
+            (FIXTURES / "feature_panel").glob("*.sdf"))
+        with tempfile.TemporaryDirectory(prefix="pharmer child pages ") as tmp:
+            work = Path(tmp)
+            library = work / "repeated feature panel.sdf"
+            records = [source.read_text(encoding="utf-8").splitlines(keepends=True)
+                       for source in source_panel]
+            with library.open("w", encoding="utf-8", newline="") as output:
+                for repetition in range(1000):
+                    for source, lines in zip(source_panel, records):
+                        output.write(f"{source.stem}-{repetition}\n")
+                        output.writelines(lines[1:])
+
+            database = work / "spatial page database"
+            created = run(executable(), "dbcreate", "-dbdir", database,
+                          "-in", library)
+            self.assertIn("7000\tmolecules", created.stdout)
+            spatial_files = list((database / "w0").glob("geoData_*"))
+            self.assertTrue(spatial_files)
+
+            for corruption, message in (
+                    ("page-reference", "Invalid spatial index page reference"),
+                    ("page-cycle", "Cycle detected in spatial index page references")):
+                damaged = work / f"damaged {corruption} database"
+                shutil.copytree(database, damaged)
+                for spatial_file in (damaged / "w0").glob("geoData_*"):
+                    subprocess.run([corruptor, str(spatial_file), corruption],
+                                   check=True, capture_output=True, text=True,
+                                   timeout=30)
+
+                result = subprocess.run(
+                    [executable(), "dbsearch", "-dbdir", str(damaged), "-in",
+                     str(FIXTURES / "phenol_query.json"), "-search-cutoff", "0"],
+                    capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

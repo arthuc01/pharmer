@@ -20,17 +20,29 @@ int main(int argc, char **argv)
 	if (!file)
 		return 4;
 
-	GeoKDPageNode& root = page.nodes[1];
-	root.box.minx = root.box.miny = root.box.minz = 0;
-	root.box.maxx = root.box.maxy = root.box.maxz = USHRT_MAX;
-	if (std::string(argv[2]) == "split-type")
-		root.splitType = static_cast<SplitType>(99);
-	else if (std::string(argv[2]) == "split-boundary")
-		root.splitType = SplitXFixed;
+	const std::string corruption(argv[2]);
+	if (corruption == "split-type" || corruption == "split-boundary")
+	{
+		GeoKDPageNode& root = page.nodes[1];
+		root.box.minx = root.box.miny = root.box.minz = 0;
+		root.box.maxx = root.box.maxy = root.box.maxz = USHRT_MAX;
+		if (corruption == "split-type")
+			root.splitType = static_cast<SplitType>(99);
+		else
+			root.splitType = SplitXFixed;
+		root.splitVal = USHRT_MAX / 2;
+		root.splitData = ULLONG_MAX;
+	}
+	else if (corruption == "page-reference" || corruption == "page-cycle")
+	{
+		for (unsigned i = 0; i < SPLITS_PER_GEOPAGE; ++i)
+		{
+			if (page.nextPages[i] != 0)
+				page.nextPages[i] = corruption == "page-reference" ? ULLONG_MAX : 1;
+		}
+	}
 	else
 		return 6;
-	root.splitVal = USHRT_MAX / 2;
-	root.splitData = ULLONG_MAX;
 
 	file.seekp(sizeof(GeoKDPage));
 	file.write(reinterpret_cast<const char *>(&page), sizeof(page));
