@@ -2,9 +2,10 @@
 
 ## Latest validated state (2026-12-05)
 
-CI run 81 passed on commit `affe714f46bba14fcf4ffefc0fbd5a4c418c73a9` for the
+CI run 83 passed on commit `c503baae4327baaedb378be2b1974a580901f3e9` for the
 pinned Linux reference build and the native Windows build, regression suite,
-portable ZIP, and isolated extracted-package check. The run is linked from
+portable ZIP, and isolated extracted-package check. It includes the exhaustive
+direction-mask unit test in Release mode. The run is linked from
 [`development_plan.md`](development_plan.md). The saved benchmark harness was
 also checked against a diverse ChEMBL 37 sample of 249,490 molecules and
 498,918 conformers. Independently built Windows and Linux indexes returned
@@ -19,7 +20,7 @@ The direction-mask unit regression now exercises every direction ID from 0
 through 32, adjacent absent bits, a composite mask, and out-of-range values.
 Explicit test return codes keep these checks active with Release `NDEBUG` flags.
 After the expansion, local Windows and Ubuntu 22.04 CTest suites each passed
-all five groups.
+all five groups, as did hosted run 83.
 The broader donor, acceptor, and aromatic vector checks below remain fixture
 based; grid orientation means their measured angular edge is not a universal
 cutoff.
@@ -53,8 +54,9 @@ RMSD delta 0.0 at tolerance `1e-5`. Thirteen requested molecules failed
 embedding and four generated one rather than two conformers; the preparation
 manifest records both. Dataset and report details are in
 [`benchmarks.md`](benchmarks.md). This is moderate-scale correctness evidence,
-not a multi-conformer throughput measurement at 250,000 or one million
-molecules.
+not the thousand- or million-molecule multi-conformer performance measurement.
+The separate 249,490-molecule / 498,918-conformer benchmark is now documented
+below and in [`benchmarks.md`](benchmarks.md).
 
 GitHub Actions run 70 passed on commit `902ddb67743fbb2778609b6c55f8562cb53d5bd2`:
 the pinned Linux reference build and CTest, native Windows build and CTest,
@@ -296,11 +298,9 @@ platforms, identically at one and two threads. The 49,914-molecule set's
 14-point self-query for its first compound also returns molecule ID 0 at RMSD
 `0.00066871679` on both platforms, identically at 1, 4, and 8 threads. The
 shared representative-vector fix resolves the earlier multi-vector self-match
-failures. Broader directional geometries,
-duplicate-coordinate cases, database integrity/versioning, and ranking coverage
-remain unvalidated. A larger cross-platform performance and equivalence run is
-now available for 249,466 diverse ChEMBL 37 molecules (one conformer each),
-as detailed below.
+failures. Broader directional geometries, same-size database integrity, and
+ranking coverage remain open. A larger single-conformer cross-platform run is
+available for 249,466 diverse ChEMBL 37 molecules, as detailed below.
 
 An additional 14-point query for ChEMBL 37 record `CHEMBL1917206` exposed a
 direction-mask width bug. `extraFails` tested a 64-bit direction mask with
@@ -312,9 +312,10 @@ values. After the fix, the query returns molecule ID 0 at RMSD
 `0.00050069334` on both platforms using the 9,987-record databases, identically
 with one and two threads. The three feature-panel self-hits and this larger
 query now pass. Broader directional geometries, duplicate-coordinate cases,
-database integrity and versioning, ranking coverage across additional queries,
-multiple conformers in a diverse large library, and the cold-start portion of
-the 250,000-compound performance target remain unvalidated.
+same-size database integrity, and ranking coverage across additional queries
+remain open. Multi-conformer performance is measured through 249,490 diverse
+molecules; one-million-molecule multi-conformer performance and cold-start
+behavior under controlled cache conditions remain unvalidated.
 
 ### 249,466-molecule cross-platform comparison
 

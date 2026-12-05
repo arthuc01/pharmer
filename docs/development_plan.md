@@ -53,10 +53,15 @@ and isolated extracted-package checks all passed.
 
 CI run 81 passed on commit `affe714f46bba14fcf4ffefc0fbd5a4c418c73a9`.
 The pinned Linux reference job and native Windows build, regression, portable
-ZIP, and isolated extracted-package checks passed. The ZIP is 19,940,451 bytes
-with SHA-256
-`713c973d65f6d94412e2244a9de301e47f3e3a6b453374a4d83cf374f06e3e7d`; it is
-available from [run 81](https://github.com/arthuc01/pharmer/actions/runs/47543990791).
+ZIP, and isolated extracted-package checks passed. Its ZIP artifact is linked
+from [run 81](https://github.com/arthuc01/pharmer/actions/runs/47543990791).
+
+CI run 83 passed on commit `c503baae4327baaedb378be2b1974a580901f3e9`,
+including the expanded direction-mask test in Release mode. The Linux
+reference and Windows build, regression, portable ZIP, and isolated
+extracted-package checks passed. The ZIP is 19,942,537 bytes with SHA-256
+`34872cc54ed6a66b402d41f0a1e5af5f76e15aa4ae0d3aac44f6060ae4edd6de`; it is
+available from [run 83](https://github.com/arthuc01/pharmer/actions/runs/47545646995).
 
 CI run 70 passed on commit `902ddb67743fbb2778609b6c55f8562cb53d5bd2`.
 Both the pinned Linux reference regression and the native Windows build,
@@ -92,7 +97,7 @@ IDs (0–32), neighboring unset bits, combined masks, and out-of-range values.
 Its checks now use explicit failure returns, so Release builds with `NDEBUG`
 execute the assertions instead of compiling them away. The updated test
 passed as part of both local Linux and native Windows CTest runs (5/5 each);
-hosted CI will validate the same source commit after push.
+hosted CI run 83 passed the same source commit on both platforms.
 
 ## Development rules
 
