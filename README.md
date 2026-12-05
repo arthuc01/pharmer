@@ -6,7 +6,7 @@ port, a Linux reference build, and a small Python subprocess API.
 
 **Status:** development port; not a stable release. The original C++ search
 implementation is retained. The pinned Linux reference build and native
-Windows x86-64 build pass their regression suites; [Actions run 83](https://github.com/arthuc01/pharmer/actions/runs/47545646995)
+Windows x86-64 build pass their regression suites; [Actions run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113)
 passed Linux and Windows CI, including portable ZIP packaging and an isolated
 extracted-package test. The package also passed with paths containing spaces
 and non-ASCII characters. A seven-molecule feature panel, repeated-feature
@@ -66,7 +66,7 @@ molecules in the database. For externally derived pharmacophores, see the
 ## Build and run
 
 - [Native Windows quickstart](docs/windows_quickstart.md) (the validated
-  portable package is available from [GitHub Actions run 83](https://github.com/arthuc01/pharmer/actions/runs/47545646995)).
+  portable package is available from [GitHub Actions run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113)).
 - [Build instructions](docs/building.md) for the reproducible Linux reference.
 - [Validation status](docs/validation.md).
 - [Benchmark harness and dataset guidance](docs/benchmarks.md).

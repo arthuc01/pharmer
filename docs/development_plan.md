@@ -194,3 +194,14 @@ Linux reference suite and Windows regression, package, and isolated extracted
 ZIP checks all passed. The 19,958,519-byte Windows artifact SHA-256 is
 `a0ec2951d2590d65d2c1fa75dcc156cca4f0588df5a7016fc55eb2c239ac0a12`
 ([run 99](https://github.com/arthuc01/pharmer/actions/runs/47561154414)).
+The generated 7,000-record index test now also corrupts external child links
+to check both an out-of-range page number and a recursive cycle. The helper
+uses the compiler's native `GeoKDPage` layout, and the test runs searches with
+`-search-cutoff 0` so malformed pages are traversed. All 15 reference CLI
+tests pass on Windows and Linux, with one documented expected failure for
+arbitrary same-size coordinate corruption; both local full CTest runs pass
+6/6 groups. CI run 103 passed the pinned Linux reference job and the native
+Windows regression, portable ZIP, and isolated extracted-package test. Its
+19,959,803-byte Windows artifact has SHA-256
+`3427323c02160277c937c5a74e9b229ca2cce01ecb88c1dfb04f1d87768e6000`
+([run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113)).
