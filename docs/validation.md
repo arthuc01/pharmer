@@ -4,9 +4,15 @@
 
 GitHub Actions run 74 passed on commit `f562cec8e640cda765f0c0aadc844409256ff7da`.
 The pinned Linux reference build and CTest passed, as did the native Windows
-build, CTest, portable ZIP assembly, and isolated extracted-package tests. The
+build, CTest, portable ZIP assembly, and isolated extracted-package tests.
+
+GitHub Actions run 75 passed on commit `04380aea0265407b9a7baf9b6ef3fdc88d0d0b4a`.
+The pinned Linux reference regression and native Windows build, regression,
+portable ZIP packaging, and isolated extracted-package checks all passed. The
 Windows artifact is available from
-[run 74](https://github.com/arthuc01/pharmer/actions/runs/47487597911).
+[run 75](https://github.com/arthuc01/pharmer/actions/runs/47488520575); its
+19,936,005-byte Actions archive has SHA-256
+`72455211c36c6b1b456a1368d0f101ffb9d8e2872650ac5e83e0a849f36262d5`.
 
 On 2026-12-05, the benchmark preparer created a CC BY-SA 3.0 ChEMBL 37 set
 with 9,974 unique molecules and 19,944 conformers. Windows and Linux built
