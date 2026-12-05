@@ -2,12 +2,13 @@
 
 ## Latest validated state (2026-12-05)
 
-GitHub Actions run 93 passed both platform jobs with the out-of-range
-molecule-offset corruption regression. The pinned Linux reference tests passed;
-the Windows build, regression suite, portable ZIP assembly, and extracted
-package test also passed. The ZIP is 19,954,976 bytes with SHA-256
-`30a3a84196848a784efb0bf9e8bbf6ed1da8318c1063e34a66aa86fd8c6bb4ef`; see
-[run 93](https://github.com/arthuc01/pharmer/actions/runs/47556183359).
+GitHub Actions run 103 passed both platform jobs with the spatial-index
+corruption regressions. The pinned Linux reference tests passed; the Windows
+build, regression suite, portable ZIP assembly, and extracted-package test
+also passed. The Windows ZIP artifact archive is 19,959,803 bytes with
+SHA-256
+`3427323c02160277c937c5a74e9b229ca2cce01ecb88c1dfb04f1d87768e6000`; see
+[run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113).
 
 GitHub Actions run 90 passed both platform jobs with the expanded aromatic
 rotation regression. The pinned Linux reference tests passed; the Windows
@@ -61,8 +62,13 @@ cutoff.
 
 ## Current evidence
 
-Both Windows/UCRT64 and native Ubuntu 22.04 CTest suites pass 6/6 groups
-with the out-of-range molecule-offset corruption regression. A same-size
+Both Windows/UCRT64 and native Ubuntu 22.04 CTest suites pass 6/6 groups.
+All 15 reference CLI tests pass on both platforms, with one documented
+expected failure for arbitrary same-size coordinate corruption. Tests now
+reject missing spatial roots, out-of-range molecule offsets, invalid root
+split types and boundaries, invalid external page references, and page-link
+cycles. The generated 7,000-record index is infrastructure for exercising
+external pages, not a benchmark dataset. A same-size
 corrupted `molPos` is now rejected before Pharmer uses it to read a mapped
 molecule or accepts its molecule ID. This is a bounds guard, not a checksum:
 the existing expected-failure test that changes a same-size coordinate field
