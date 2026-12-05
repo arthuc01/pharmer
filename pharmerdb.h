@@ -477,14 +477,17 @@ struct QueryInfo
 {
 	const QueryTriplet& triplet;
 	const GeoKDPage *pages;
+	const unsigned long long pageCount;
 	const ThreePointData *data;
 	const unsigned index;
 	unsigned which; //which triplet ordering
 	TripletMatches& M;
 	volatile bool& stopEarly;
-	QueryInfo(const QueryTriplet& trp, unsigned w, const GeoKDPage *p, const ThreePointData *d, unsigned i,
+	vector<unsigned long long> activePages;
+	QueryInfo(const QueryTriplet& trp, unsigned w, const GeoKDPage *p, unsigned long long pc,
+			const ThreePointData *d, unsigned i,
 			TripletMatches& m, bool& stop):
-				triplet(trp),  pages(p), data(d), index(i), which(w), M(m), stopEarly(stop)
+				triplet(trp), pages(p), pageCount(pc), data(d), index(i), which(w), M(m), stopEarly(stop)
 	{
 
 	}

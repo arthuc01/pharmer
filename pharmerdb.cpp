@@ -1141,8 +1141,21 @@ void PharmerDatabaseSearcher::queryIndex(QueryInfo& t, const GeoKDPage *page,
 			return;
 		//need another page
 		unsigned long long index = page->nextPages[pos - SPLITS_PER_GEOPAGE];
+		if (index == 0 || index >= t.pageCount)
+		{
+			cerr << "Invalid spatial index page reference: " << index << " (page count "
+					<< t.pageCount << ").\n";
+			exit(EXIT_FAILURE);
+		}
+		if (find(t.activePages.begin(), t.activePages.end(), index) != t.activePages.end())
+		{
+			cerr << "Cycle detected in spatial index page references.\n";
+			exit(EXIT_FAILURE);
+		}
 		pageCnt++;
+		t.activePages.push_back(index);
 		queryIndex(t, &t.pages[index], 1, startLoc, endLoc);
+		t.activePages.pop_back();
 	}
 	else
 	{
@@ -1171,6 +1184,17 @@ void PharmerDatabaseSearcher::queryIndex(QueryInfo& t, const GeoKDPage *page,
 		}
 		else //consider splitter
 		{
+			if (node.splitType != SplitXFixed && node.splitType != SplitYFixed
+					&& node.splitType != SplitZFixed)
+			{
+				cerr << "Invalid split type in spatial index.\n";
+				exit(EXIT_FAILURE);
+			}
+			if (node.splitData < startLoc || node.splitData > endLoc)
+			{
+				cerr << "Invalid split boundary in spatial index.\n";
+				exit(EXIT_FAILURE);
+			}
 			int min, max;
 			getMinMax(t.triplet, node.splitType, min, max);
 
@@ -1221,9 +1245,19 @@ void PharmerDatabaseSearcher::generateTripletMatches(const vector<vector<
 					trip.getPharma(2));
 			const GeoKDPage *pages = geoDataArrays[pclass].begin();
 			const ThreePointData *data = tripletDataArrays[pclass].begin();
-			QueryInfo qinfo(trip, t, pages, data, i, M, stopEarly);
+			unsigned long long dataCount = tripletDataArrays[pclass].length();
+			if (dataCount == 0)
+				continue;
+			unsigned long long pageCount = geoDataArrays[pclass].length();
+			if (pageCount < 2 || pages == NULL)
+			{
+				cerr << "Spatial index is missing its root page.\n";
+				exit(EXIT_FAILURE);
+			}
+			QueryInfo qinfo(trip, t, pages, pageCount, data, i, M, stopEarly);
+			qinfo.activePages.push_back(1);
 			queryIndex(qinfo, &pages[1], 1, 0,
-					tripletDataArrays[pclass].length());
+					dataCount);
 		}
 
 		if (!Quiet)
