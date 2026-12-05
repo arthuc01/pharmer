@@ -2,6 +2,15 @@
 
 ## Current evidence
 
+GitHub Actions run 70 passed on commit `902ddb67743fbb2778609b6c55f8562cb53d5bd2`:
+the pinned Linux reference build and CTest, native Windows build and CTest,
+portable ZIP assembly, and extracted-package tests with isolated `PATH` all
+passed. The package artifact is available from
+[run 70](https://github.com/arthuc01/pharmer/actions/runs/47480061845).
+Separately, the native Linux million-molecule comparison and the benchmark
+comparator tests passed locally on 2026-12-05; the detailed result is in
+[`benchmarks.md`](benchmarks.md).
+
 As of 2026-12-04, Windows Actions runs 56, 57 and 58 passed the native build, regression
 tests, portable ZIP assembly, and isolated extracted-package smoke test. The
 development ZIP from [run 58](https://github.com/arthuc01/pharmer/actions/runs/47388694876)
