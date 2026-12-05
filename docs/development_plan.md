@@ -168,3 +168,12 @@ A compiler-layout-aware corruption fixture now changes each root page to an
 invalid split type and runs the existing search with `-search-cutoff 0` to
 ensure the malformed node is reached. The new regression passed in both local
 Windows and Ubuntu reference suites; both full CTest runs passed 6/6 groups.
+CI run 96 passed the validation-documentation update on both hosted jobs; its
+19,956,945-byte package digest is
+`175ec4ece086cefcbab02920d26ed62df81acf0d6a2a355e1b7a580cabd7e378`
+([run 96](https://github.com/arthuc01/pharmer/actions/runs/47559553533)).
+CI run 97 then passed with the new corruption regression included in the
+Linux and Windows test jobs, packaging, and extracted-ZIP checks. Its
+19,958,222-byte Windows package has SHA-256
+`e2a3316e5561446c727669598863a734ca718dc0892dd78d8ada8b43c53b1347`
+([run 97](https://github.com/arthuc01/pharmer/actions/runs/47559888613)).
