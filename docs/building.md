@@ -35,7 +35,7 @@ with a restricted `PATH`. The Windows build, tests, packaging and isolated-path
 smoke test passed in [Actions run 65](https://github.com/arthuc01/pharmer/actions/runs/47455614226).
 The ZIP was extracted and tested from a path containing spaces and a non-ASCII
 character, with `PATH` restricted to the package and Windows system directory.
-Actions runs 61 through 65 passed on both platforms. The local pinned Docker
+Actions runs 61 through 68 passed on both platforms. The local pinned Docker
 reference build passed its four CTest groups on 2026-12-04, and the native
 Ubuntu 22.04 WSL build passed five groups on 2026-12-05. Runs 55 through 58
 failed in the hosted Linux apt step because `snapshot.ubuntu.com` returned
