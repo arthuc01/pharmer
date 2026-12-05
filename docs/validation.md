@@ -400,10 +400,10 @@ reading molecular payloads. Spatial-index traversal also checks for a missing
 root page, out-of-range child-page references, recursive page cycles, invalid
 split types, and split boundaries outside the active point range. Corruption
 regressions cover an out-of-range point offset, a missing spatial root for
-nonempty point data, and an invalid spatial root split type; the latter forces
-tree traversal past the normal small-range cutoff. Arbitrary same-size
-coordinate or fingerprint changes remain undetected because the legacy files
-have no content checksums.
+nonempty point data, and invalid spatial-root split types and boundaries; the
+tree mutations force traversal past the normal small-range cutoff. Arbitrary
+same-size coordinate or fingerprint changes remain undetected because the
+legacy files have no content checksums.
 
 Remaining before a stable release: investigate a practical integrity check for
 same-size database corruption; broaden directional-boundary coverage and

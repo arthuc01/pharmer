@@ -164,10 +164,11 @@ regression and native Windows regression/package/extracted-ZIP validation.
 Its 19,956,696-byte Windows artifact has SHA-256
 `6a417e2737e1e0d5699d7f692713d15d460bb34cf5ad23686a0881072b85d76b`
 ([run 95](https://github.com/arthuc01/pharmer/actions/runs/47558517128)).
-A compiler-layout-aware corruption fixture now changes each root page to an
-invalid split type and runs the existing search with `-search-cutoff 0` to
-ensure the malformed node is reached. The new regression passed in both local
-Windows and Ubuntu reference suites; both full CTest runs passed 6/6 groups.
+A compiler-layout-aware corruption fixture changes each root page to an
+invalid split type or out-of-range split boundary and runs the existing search
+with `-search-cutoff 0` to ensure each malformed node reaches its validation
+branch. Both regressions passed in the local Windows and Ubuntu reference
+suites; both full CTest runs passed 6/6 groups.
 The reference CLI tests also now confirm that deleting all spatial-index files
 from a database with point data fails cleanly when search requires the missing
 root; all 14 reference CLI tests pass on each platform, with one documented

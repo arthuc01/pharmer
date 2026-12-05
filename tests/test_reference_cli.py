@@ -631,21 +631,25 @@ class ReferenceCliTests(unittest.TestCase):
         corruptor = os.environ.get("PHARMER_SPATIAL_CORRUPTOR")
         self.assertTrue(corruptor, "CMake must provide the spatial corruption helper")
         with tempfile.TemporaryDirectory(prefix="pharmer split corruption ") as tmp:
-            database = Path(tmp) / "phenol database"
-            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+            for corruption, message in (
+                    ("split-type", "Invalid split type in spatial index"),
+                    ("split-boundary", "Invalid split boundary in spatial index")):
+                database = Path(tmp) / f"phenol {corruption} database"
+                run(executable(), "dbcreate", "-dbdir", database, "-in", source)
 
-            spatial_files = list((database / "w0").glob("geoData_*"))
-            self.assertTrue(spatial_files)
-            for spatial_file in spatial_files:
-                subprocess.run([corruptor, str(spatial_file)], check=True,
-                               capture_output=True, text=True, timeout=30)
+                spatial_files = list((database / "w0").glob("geoData_*"))
+                self.assertTrue(spatial_files)
+                for spatial_file in spatial_files:
+                    subprocess.run([corruptor, str(spatial_file), corruption],
+                                   check=True, capture_output=True, text=True,
+                                   timeout=30)
 
-            result = subprocess.run(
-                [executable(), "dbsearch", "-dbdir", str(database), "-in",
-                 str(FIXTURES / "phenol_query.json"), "-search-cutoff", "0"],
-                capture_output=True, text=True, timeout=120)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Invalid split type in spatial index", result.stderr)
+                result = subprocess.run(
+                    [executable(), "dbsearch", "-dbdir", str(database), "-in",
+                     str(FIXTURES / "phenol_query.json"), "-search-cutoff", "0"],
+                    capture_output=True, text=True, timeout=120)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(message, result.stderr)
 
     def test_missing_spatial_root_for_nonempty_point_data_is_rejected(self):
         source = FIXTURES / "phenol.sdf"
