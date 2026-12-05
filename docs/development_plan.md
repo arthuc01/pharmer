@@ -132,6 +132,9 @@ build, regression, ZIP assembly and isolated extracted-package checks on this
 commit. Run 87 produced a 19,950,971-byte Windows ZIP with SHA-256
 `6af94ca5fb43a19c2d9a3320424408a2626e6c60710838650c532b54bf45e507`; see
 [run 87](https://github.com/arthuc01/pharmer/actions/runs/47550651151).
+The directional CLI regression now brackets aromatic vector behavior with
+25-degree accepted and 70-degree rejected rotations, while retaining reversal,
+orthogonality, and donor/acceptor cases; its full Windows CTest run passed 6/6.
 Remaining evidence gaps include export timings for the checked-in queries,
-controlled cold-cache measurement, broader directional cases, and
+controlled cold-cache measurement, broader directional geometries, and
 one-million-molecule multi-conformer performance.

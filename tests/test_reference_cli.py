@@ -332,6 +332,39 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertEqual(bool(directional_rows), expected_hit,
                                  (label, directional_rows))
 
+            # The native aromatic neighborhood is narrower than the donor
+            # neighborhood. Check a clear in-range rotation and a clear
+            # out-of-range rotation around the same plane-normal axis.
+            normal = {axis: aromatic[axis] / vector_length for axis in "xyz"}
+            axis = orthogonal
+            for degrees, expected_hit in ((25, True), (70, False)):
+                angle = math.radians(degrees)
+                cosine, sine = math.cos(angle), math.sin(angle)
+                x, y, z = (normal[key] for key in "xyz")
+                ux, uy, uz = axis
+                dot = ux*x + uy*y + uz*z
+                rotated = (
+                    x*cosine + (uy*z-uz*y)*sine + ux*dot*(1-cosine),
+                    y*cosine + (uz*x-ux*z)*sine + uy*dot*(1-cosine),
+                    z*cosine + (ux*y-uy*x)*sine + uz*dot*(1-cosine),
+                )
+                rotated_data = json.loads(json.dumps(aromatic_data))
+                rotated_data["points"][aromatic_index]["vector"] = [
+                    dict(zip("xyz", rotated)),
+                    dict(zip("xyz", (-value for value in rotated))),
+                ]
+                rotated_query = work / f"aromatic-rotation-{degrees}.json"
+                rotated_query.write_text(json.dumps(rotated_data),
+                                         encoding="utf-8")
+                rotated_result = run(
+                    executable(), "dbsearch", "-dbdir", database,
+                    "-in", rotated_query, "-sort-rmsd")
+                rotated_rows = [
+                    line for line in rotated_result.stdout.splitlines()
+                    if re.match(r"^\d+,", line)]
+                self.assertEqual(bool(rotated_rows), expected_hit,
+                                 (f"aromatic-{degrees}", rotated_rows))
+
             # Rotating every acceptor vector removes the hit. Mutating them
             # together avoids allowing another acceptor point to satisfy the
             # same query in this multi-feature fixture.

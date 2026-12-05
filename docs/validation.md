@@ -2,6 +2,18 @@
 
 ## Latest validated state (2026-12-05)
 
+GitHub Actions run 87 passed the pinned Linux reference and native Windows
+build, regression, portable ZIP, and extracted-package jobs. The Windows ZIP
+is 19,950,971 bytes with SHA-256
+`6af94ca5fb43a19c2d9a3320424408a2626e6c60710838650c532b54bf45e507`; see
+[run 87](https://github.com/arthuc01/pharmer/actions/runs/47550651151).
+The local Windows CTest suite now passes 6/6 groups, including the query
+preparation tests. The directional CLI regression also checks aromatic normal
+rotations at 25 degrees (accepted) and 70 degrees (rejected), in addition to
+reversal, orthogonality, and the existing donor and acceptor cases. These are
+fixture-specific results; the direction grid does not define a universal
+angular cutoff.
+
 CI run 83 passed on commit `c503baae4327baaedb378be2b1974a580901f3e9` for the
 pinned Linux reference build and the native Windows build, regression suite,
 portable ZIP, and isolated extracted-package check. It includes the exhaustive
