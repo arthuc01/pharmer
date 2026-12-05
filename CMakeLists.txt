@@ -175,10 +175,28 @@ if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_executable(test_direction_mask tests/test_direction_mask.cpp)
     add_test(NAME direction_mask COMMAND test_direction_mask)
+    add_executable(test_spatial_index_corruption tests/test_spatial_index_corruption.cpp)
+    target_include_directories(test_spatial_index_corruption PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
+        "${CMAKE_CURRENT_BINARY_DIR}"
+        ${JSONCPP_INCLUDE_DIRS}
+        ${PHARMER_OPENBABEL_INCLUDE_DIR}
+    )
+    target_compile_definitions(test_spatial_index_corruption PRIVATE
+        EIGEN_STACK_ALLOCATION_LIMIT=0
+        BOOST_TIMER_ENABLE_DEPRECATED
+    )
+    target_link_libraries(test_spatial_index_corruption PRIVATE Eigen3::Eigen)
+    if(WIN32)
+        target_compile_definitions(test_spatial_index_corruption PRIVATE
+            HAVE_ISFINITE HAVE_SNPRINTF WIN32_LEAN_AND_MEAN NOMINMAX
+        )
+    endif()
     add_test(
         NAME reference_cli
         COMMAND ${CMAKE_COMMAND} -E env
             "PHARMER_EXECUTABLE=$<TARGET_FILE:pharmer>"
+            "PHARMER_SPATIAL_CORRUPTOR=$<TARGET_FILE:test_spatial_index_corruption>"
             "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_reference_cli.py"
     )

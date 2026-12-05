@@ -398,11 +398,11 @@ cache-state limits, and comparison report locations.
 Database access now rejects out-of-range point-data molecule offsets before
 reading molecular payloads. Spatial-index traversal also checks for a missing
 root page, out-of-range child-page references, recursive page cycles, invalid
-split types, and split boundaries outside the active point range. The point
-offset case has a same-size corruption regression; malformed spatial traversal
-fields do not yet have a focused regression fixture. Arbitrary same-size
-coordinate or fingerprint changes remain undetected because the legacy files
-have no content checksums.
+split types, and split boundaries outside the active point range. Same-size
+corruption regressions cover both an out-of-range point offset and an invalid
+spatial root split type; the latter forces tree traversal past the normal
+small-range cutoff. Arbitrary same-size coordinate or fingerprint changes
+remain undetected because the legacy files have no content checksums.
 
 Remaining before a stable release: investigate a practical integrity check for
 same-size database corruption; broaden directional-boundary coverage and
