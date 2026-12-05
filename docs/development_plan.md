@@ -181,3 +181,12 @@ Linux and Windows test jobs, packaging, and extracted-ZIP checks. Its
 19,958,222-byte Windows package has SHA-256
 `e2a3316e5561446c727669598863a734ca718dc0892dd78d8ada8b43c53b1347`
 ([run 97](https://github.com/arthuc01/pharmer/actions/runs/47559888613)).
+CI run 98 passed the validation documentation update on both platforms; its
+19,958,190-byte package SHA-256 is
+`3173355c93a83e37a0178929b232246bbaf2cf89de7d2c9b2ed5df0e5ad93f0c`
+([run 98](https://github.com/arthuc01/pharmer/actions/runs/47560740026)).
+CI run 99 passed after adding the missing-spatial-root regression. The pinned
+Linux reference suite and Windows regression, package, and isolated extracted
+ZIP checks all passed. The 19,958,519-byte Windows artifact SHA-256 is
+`a0ec2951d2590d65d2c1fa75dcc156cca4f0588df5a7016fc55eb2c239ac0a12`
+([run 99](https://github.com/arthuc01/pharmer/actions/runs/47561154414)).
