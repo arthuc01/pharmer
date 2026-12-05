@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "ReadMCMol.h"
 #include "Timer.h"
 #include "pharmerdb.h"
+#include "pharmer_build_config.h"
 #include "TripleIndexer.h"
 #include "PMol.h"
 
@@ -301,6 +302,25 @@ void MolData::readDataOnly(unsigned char *molData, unsigned long long location)
 
 void PharmerDatabaseCreator::initializeDatabases()
 {
+	//Mark new databases with the build identity for their native binary layout.
+	//The searcher still accepts databases without this sidecar for legacy use.
+	filesystem::path abipath = dbpath / "pharmer-abi";
+	FILE *abi = pharmerFopen(abipath, "wb");
+	if (!abi)
+	{
+		cerr << "Could not write database build marker: " << abipath.string() << "\n";
+		exit(-1);
+	}
+	const char abiTag[] = PHARMER_DATABASE_ABI_TAG;
+	if (fwrite(abiTag, sizeof(char), sizeof(abiTag) - 1, abi)
+			!= sizeof(abiTag) - 1)
+	{
+		cerr << "Could not write database build marker: " << abipath.string() << "\n";
+		fclose(abi);
+		exit(-1);
+	}
+	fclose(abi);
+
 	//initialize self-managed flat file databases
 	//open for writing
 	//info
@@ -836,6 +856,34 @@ void PharmerDatabaseCreator::createSpatialIndex()
 
 void PharmerDatabaseSearcher::initializeDatabases()
 {
+	//Older Pharmer databases do not have this marker. Continue structural
+	//validation for those, but reject a marker from a different native build.
+	filesystem::path abipath = dbpath / "pharmer-abi";
+	if (filesystem::exists(abipath))
+	{
+		const char expected[] = PHARMER_DATABASE_ABI_TAG;
+		if (filesystem::file_size(abipath) != sizeof(expected) - 1)
+		{
+			cerr << "Incompatible Pharmer database build marker: "
+					<< abipath.string() << "\n";
+			return;
+		}
+		FILE *abi = pharmerFopen(abipath, "rb");
+		char actual[sizeof(expected)];
+		bool compatible = abi
+				&& fread(actual, sizeof(char), sizeof(expected) - 1, abi)
+						== sizeof(expected) - 1
+				&& memcmp(actual, expected, sizeof(expected) - 1) == 0;
+		if (abi)
+			fclose(abi);
+		if (!compatible)
+		{
+			cerr << "Incompatible Pharmer database build marker: "
+					<< abipath.string() << "\n";
+			return;
+		}
+	}
+
 	//initialize self-managed flat file databases
 	//open for reading
 	//info - and read it in

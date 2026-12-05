@@ -139,23 +139,26 @@ coordinate to the valid phenol query is rejected as an empty match on both
 platforms. The baseline phenol query returns molecule ID 0 on both, while the
 duplicate-coordinate query exits successfully and reports zero results. The
 regression is included in `tests/test_reference_cli.py`; the Windows CLI suite
-passed all 10 tests on 2026-12-04 (one test is an expected failure for known
+passed all 11 tests on 2026-12-05 (one test is an expected failure for known
 same-size database corruption).
 
 Malformed JSON and truncated metadata, length-bin, point-data, and spatial
 index files are also exercised. The loader now rejects these structural
-truncations with an error instead of aborting. The native database format has
-no magic or schema-version field, so this does not establish general
-corruption detection or cross-build compatibility.
+truncations with an error instead of aborting. New databases include a
+`pharmer-abi` sidecar with the project version, platform, architecture,
+compiler version, and Open Babel version. A mismatched marker is rejected
+before database files are mapped. A test removes the marker and confirms that
+legacy databases without it still search successfully.
 
 A same-size point-data corruption was also tested. Flipping one bit at byte
 offset 14 in `w0/pointData_10` leaves its length valid; `dbsearch` exits
 successfully but changes the phenol hit RMSD from `0.00042719606` to
 `0.059482779`. Flipping the next byte removes the hit without an error. The
 regression test for rejecting this mutation is marked expected-failure because
-the legacy format has no checksum or version marker. General content-corruption
-detection and explicit same-platform version-incompatibility checks remain
-unimplemented; databases should be kept with the exact build that created them.
+the legacy binary data has no checksum. The build marker prevents accidental
+cross-build reuse for newly created databases, but it does not detect arbitrary
+same-size content corruption or cover every dependency/build option. Databases
+should be kept with the exact build that created them.
 
 Cross-platform database reuse was also probed directly. Windows rejects a
 Linux-created database because the spatial-index page length does not match

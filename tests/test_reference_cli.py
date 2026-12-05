@@ -443,6 +443,34 @@ class ReferenceCliTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
 
+    def test_database_build_marker_and_legacy_database_compatibility(self):
+        source = FIXTURES / "phenol.sdf"
+        query = FIXTURES / "phenol_query.json"
+        with tempfile.TemporaryDirectory(prefix="pharmer build marker ") as tmp:
+            work = Path(tmp)
+            database = work / "current database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+            marker = database / "w0" / "pharmer-abi"
+            self.assertTrue(marker.is_file())
+
+            legacy = work / "legacy database"
+            shutil.copytree(database, legacy)
+            (legacy / "w0" / "pharmer-abi").unlink()
+            legacy_result = run(executable(), "dbsearch", "-dbdir", legacy,
+                                "-in", query)
+            self.assertIn("0,", legacy_result.stdout)
+
+            incompatible = work / "incompatible database"
+            shutil.copytree(database, incompatible)
+            (incompatible / "w0" / "pharmer-abi").write_text(
+                "pharmer-other-build", encoding="ascii")
+            result = subprocess.run(
+                [executable(), "dbsearch", "-dbdir", str(incompatible),
+                 "-in", str(query)], capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Incompatible Pharmer database build marker",
+                          result.stderr)
+
     @unittest.expectedFailure
     def test_same_size_point_data_corruption_is_rejected(self):
         """Known limitation: the legacy format has no point-data checksum."""

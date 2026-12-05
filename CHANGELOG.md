@@ -6,6 +6,10 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
+- New databases include a `pharmer-abi` sidecar recording the Pharmer version,
+  platform, architecture, compiler version, and Open Babel version. Search
+  rejects databases carrying a different marker while retaining support for
+  legacy databases without one.
 - The portable Windows packager now fails if required Pharmer, Open Babel,
   Boost, Eigen, JsonCpp, zlib, GCC runtime, or winpthreads licence files are
   missing. It also requires a nonempty MSYS2 UCRT64 package-version manifest.

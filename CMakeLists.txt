@@ -47,6 +47,11 @@ find_path(PHARMER_OPENBABEL_INCLUDE_DIR openbabel/mol.h
 pkg_check_modules(JSONCPP REQUIRED IMPORTED_TARGET jsoncpp)
 set(PHARMER_JSONCPP_LIBRARY "" CACHE FILEPATH "Optional explicit JsonCpp library path")
 
+set(PHARMER_DATABASE_ABI_TAG
+    "${PROJECT_VERSION}|${CMAKE_SYSTEM_NAME}|${CMAKE_SYSTEM_PROCESSOR}|${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}|OpenBabel-${OPENBABEL_VERSION}")
+configure_file(pharmer_build_config.h.in
+    "${CMAKE_CURRENT_BINARY_DIR}/pharmer_build_config.h" @ONLY)
+
 if(PHARMER_ENABLE_SERVER)
     find_package(CURL REQUIRED)
     find_path(FCGI_INCLUDE_DIR fcgio.h REQUIRED)
@@ -112,6 +117,7 @@ add_executable(pharmer ${PHARMER_SOURCES})
 
 target_include_directories(pharmer PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_BINARY_DIR}"
     ${JSONCPP_INCLUDE_DIRS}
     ${PHARMER_OPENBABEL_INCLUDE_DIR}
 )
