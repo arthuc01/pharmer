@@ -168,6 +168,10 @@ A compiler-layout-aware corruption fixture now changes each root page to an
 invalid split type and runs the existing search with `-search-cutoff 0` to
 ensure the malformed node is reached. The new regression passed in both local
 Windows and Ubuntu reference suites; both full CTest runs passed 6/6 groups.
+The reference CLI tests also now confirm that deleting all spatial-index files
+from a database with point data fails cleanly when search requires the missing
+root; all 14 reference CLI tests pass on each platform, with one documented
+expected failure for undetected arbitrary same-size coordinate corruption.
 CI run 96 passed the validation-documentation update on both hosted jobs; its
 19,956,945-byte package digest is
 `175ec4ece086cefcbab02920d26ed62df81acf0d6a2a355e1b7a580cabd7e378`

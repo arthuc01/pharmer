@@ -647,6 +647,24 @@ class ReferenceCliTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Invalid split type in spatial index", result.stderr)
 
+    def test_missing_spatial_root_for_nonempty_point_data_is_rejected(self):
+        source = FIXTURES / "phenol.sdf"
+        with tempfile.TemporaryDirectory(prefix="pharmer missing spatial root ") as tmp:
+            database = Path(tmp) / "phenol database"
+            run(executable(), "dbcreate", "-dbdir", database, "-in", source)
+
+            spatial_files = list((database / "w0").glob("geoData_*"))
+            self.assertTrue(spatial_files)
+            for spatial_file in spatial_files:
+                spatial_file.unlink()
+
+            result = subprocess.run(
+                [executable(), "dbsearch", "-dbdir", str(database), "-in",
+                 str(FIXTURES / "phenol_query.json")],
+                capture_output=True, text=True, timeout=120)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Spatial index is missing its root page", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
