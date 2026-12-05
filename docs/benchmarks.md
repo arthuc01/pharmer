@@ -251,11 +251,50 @@ the full query); later repeats were at or below 0.111 s.
 | 3 Aromatic features | 0.109 s | 0.109 s | 0.111 s | 0.158 s |
 | 21 features | 0.142 s | 0.109 s | 0.111 s | 0.108 s |
 
-These search timings exclude database construction. The older 9,510-hit
-three-point run also measured optional SDF export, but that query was not
-retained, so its export time is not a reproducible measurement for the
-checked-in queries. Export performance should be measured with the query and
-index available on the target platform.
+These search timings exclude database construction and result export. SDF
+export was measured separately at eight threads against the same platform's
+existing index with `scripts/benchmark.py --export-results`. The three-feature
+query wrote 4,533 conformer hits (1,856 molecules; 3,710 conformers). Windows
+wrote 12,401,549 bytes; Linux wrote 12,011,261 bytes. The full query wrote two
+hits in files of 5,462 bytes on Windows and 5,292 bytes on Linux. The differing
+file sizes were observed, but byte-for-byte SDF content was not compared.
+
+| Platform / cache observation | Three-feature export wall time | Native export stage | Full-query export wall time |
+|---|---:|---:|---:|
+| Windows first run | 12.467 s | 12.35 s | 0.111 s |
+| Windows immediate warm repeats | 0.266-0.310 s | 0.15-0.19 s | 0.109-0.112 s |
+| Ubuntu Linux cold run, output on native `/tmp` | 86.412-88.53 s | 86.36-87.75 s | 0.108-0.114 s |
+| Ubuntu Linux immediate warm repeats, output on native `/tmp` | 0.204-0.28 s | 0.13-0.22 s | 0.108-0.114 s |
+
+The Linux native-filesystem timings come from the saved benchmark report and
+three direct CLI runs; a separate run writing the same SDF to the Windows
+mounted workspace also took 88.265 s. This suggests cold molecular-data page
+reads dominate the slow cases, while the mounted output location is not their
+only cause. Cache state was observed rather than explicitly cleared, so these
+are measured cold-like and immediate warm cases, not a controlled cache
+experiment. The export runs used the same query hashes and datasets; the report
+comparator confirmed matching hit identities, counts, ranking and RMSDs with
+maximum delta 0. The reports and exported SDFs remain in ignored `build/` or
+native WSL `/tmp` output directories.
+
+To repeat this measurement, run the harness on each platform with a fresh
+output directory. It builds an eight-thread database, runs the searches three
+times, and performs the additional SDF export after the final repeat. Keep the
+output directory on a local filesystem for timing comparisons; the harness
+also reads and hashes the source SDF and query files before searching. To omit
+the one-time index build, pass `--existing-database` and its molecule and
+conformation counts.
+
+```powershell
+python scripts/benchmark.py `
+  --input build\chembl37-diverse-250000-multiconformer\chembl_37_diverse_249490_2confs.sdf `
+  --query tests\fixtures\chembl37_benchmark_queries\chembl37_588828_three_aromatic.json `
+  --query tests\fixtures\chembl37_benchmark_queries\chembl37_588828_full.json `
+  --output build\export-run `
+  --dataset-source ChEMBL37-catalog-random-249490-two-conformer `
+  --dataset-license CC-BY-SA-3.0 `
+  --threads 8 --repeats 3 --export-results
+```
 
 The Windows benchmark's original file-backed output capture truncated stdout
 on a broad query, causing the report to show zero rows even though exported

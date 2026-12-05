@@ -139,6 +139,11 @@ CI run 90 passed the Linux and Windows jobs with these directional boundary
 cases; its Windows ZIP SHA-256 is
 `f47caebc4599b12331a1e8d89335a396e076d6079ea1b68c009de97ffd5d0635` (see
 [run 90](https://github.com/arthuc01/pharmer/actions/runs/47551603488)).
-Remaining evidence gaps include export timings for the checked-in queries,
-controlled cold-cache measurement, broader directional geometries, and
-one-million-molecule multi-conformer performance.
+Measured SDF export for the checked-in queries on both platforms. For the
+4,533-hit query, immediate warm export took 0.266-0.310 s on Windows and
+0.25-0.28 s on native Linux; cold-like runs took 12.467 s and 86.4-88.5 s,
+respectively. The report comparator confirmed identical hits and RMSDs. The
+large cold-to-warm spread shows cache behavior remains unvalidated under
+controlled conditions. Remaining evidence gaps include same-size database
+corruption detection, broader directional geometries, and one-million-molecule
+multi-conformer performance.

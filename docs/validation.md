@@ -21,6 +21,14 @@ reversal, orthogonality, and the existing donor and acceptor cases. These are
 fixture-specific results; the direction grid does not define a universal
 angular cutoff.
 
+Export timings were also measured for the checked-in benchmark queries using
+the existing Windows and Ubuntu indexes. The 4,533-hit SDF export ranged from
+0.266-0.310 s on immediate warm Windows runs to 12.467 s on the first run. On
+native Linux `/tmp`, immediate warm runs took 0.25-0.28 s while cold-like runs
+took 86.4-88.5 s. The report comparator found identical hit IDs, counts,
+ranking and RMSDs across platforms. Cache state was not explicitly cleared;
+see [`benchmarks.md`](benchmarks.md) for the full timings and limitations.
+
 CI run 83 passed on commit `c503baae4327baaedb378be2b1974a580901f3e9` for the
 pinned Linux reference build and the native Windows build, regression suite,
 portable ZIP, and isolated extracted-package check. It includes the exhaustive
