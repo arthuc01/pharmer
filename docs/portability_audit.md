@@ -117,9 +117,35 @@ molecules, and a 9,974-molecule multi-conformer set now has matching Windows
 and Linux hit identities and RMSDs. Large multi-conformer performance and the
 remaining scientific cases are summarized in `validation.md`.
 
+## Status update (2026-12-05)
+
+The original source findings above remain the audit baseline. Since that
+baseline, the repository has a CMake build and pinned Linux reference
+environment, native Windows x86-64 build, dependency-closed ZIP, standard
+library Python wrapper, regression fixtures, and Linux/Windows CI. Current
+hosted run 85 passed both platform jobs, including the Windows isolated ZIP
+test. Scientific and packaging evidence is summarized in `validation.md` and
+`benchmarks.md`.
+
+Database build markers now reject a mismatched platform/compiler/Open Babel
+identity, while marker-free legacy databases remain supported. Structural
+truncation and malformed-query tests reject the tested cases. Same-size
+point-data corruption is still undetected because the legacy database stores
+no integrity data; the regression is recorded as an expected failure. A full
+database hash check on every search would require rereading the large mapped
+files, so a practical integrity design remains open. Windows and Linux
+databases have different binary layouts and are not interchangeable.
+
+The real diverse ChEMBL 37 benchmark now includes 249,490 molecules and
+498,918 conformers, with matching hit identities, ranking, and RMSDs for two
+queries across independent Windows and Linux indexes. Warm search timings are
+below one second; one-million-molecule multi-conformer performance and
+controlled cold-cache timing remain unmeasured. This is validation evidence,
+not a claim that every feature geometry or input format is equivalent.
+
 ## Recommended porting order
 
-1. Extend directional, duplicate-coordinate and exact-boundary checks after fixing multi-vector H-bond query encoding.
-2. Run the pinned Windows dependency recipe in CI and validate its dependency-closed ZIP on a clean runner, including extraction paths and Unicode input files.
-3. Add explicit database-version and content-corruption checks; retain platform-specific database generation requirements.
-4. Complete licensed real-library benchmark runs and report measured results only after correctness coverage is adequate.
+1. Extend directional-boundary and ranking validation with additional diverse query geometries.
+2. Investigate a practical integrity mechanism for same-size database corruption without forcing a full index scan before every search.
+3. Measure multi-conformer performance at larger scale where available memory and build time permit, and measure cold-start behavior under controlled cache conditions.
+4. Retain platform-specific database generation requirements and keep the Windows package on the hosted isolated-path regression gate before any stable release.
