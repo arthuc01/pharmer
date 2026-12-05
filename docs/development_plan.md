@@ -115,3 +115,19 @@ hosted CI run 83 passed the same source commit on both platforms.
 - Windows Actions builds pinned Open Babel 2.4.1 with compatibility patches. `ci/msys2-ucrt64.lock` records the 69-package UCRT64 set from the validated build, and CI rejects package-version drift immediately after setup. Package archives still come from the live MSYS2 repository; the lock detects changes but does not mirror the archived package binaries.
 - Database page formats vary between tested Linux and Windows builds. Generate and search a database on the same platform and software build.
 - The 249,466-molecule ChEMBL 37 run measured one- and eight-thread database builds and three- and 21-point searches on both platforms. Warm searches were under one minute and the strict hit/RMSD comparator passed. The first Windows one-thread three-point invocation took 497.6 s wall time, so the end-to-end one-minute target is not met for that cold-load case. The 998,071-molecule Windows run met the warm-search target but its first cold three-point invocation took 91.94 s; its large database build took about 2 h 45 min and produced a 93.22 GiB index. The native Linux million-scale build took 3,988.97 s and produced a 91.97 GiB database. The cross-platform comparator passed for both queries; cold-start behavior remains unmeasured under controlled cache conditions. The 9,974-molecule multi-conformer comparison is correctness evidence; performance at 250,000 or one million multi-conformer molecules remains unmeasured.
+
+
+## Follow-up progress (2026-12-05)
+
+Added `scripts/prepare_chembl_benchmark_queries.py` and checked in canonical
+query fixtures derived from ChEMBL 37 CHEMBL588828. Windows regenerated both
+fixtures with matching hashes; Windows and Linux searches against the
+249,490-molecule / 498,918-conformer indexes matched hit identities, counts,
+ranking and RMSDs for one and eight threads. The benchmark documentation now
+records the sample preparation command, query hashes and timings, and labels
+the older unretained-query export timing as non-reproducible. The expanded
+Windows CTest suite passed 6/6 groups after setting temporary storage to E:
+(the system C: drive is full). CI should be rerun for this query-fixture and
+documentation update. Remaining evidence gaps include export timings for the
+checked-in queries, controlled cold-cache measurement, broader directional
+cases, and one-million-molecule multi-conformer performance.

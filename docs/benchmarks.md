@@ -193,8 +193,22 @@ processing; the resulting CC BY-SA 3.0 dataset contains 249,490 unique
 molecules and 498,918 conformers (249,428 molecules have two conformers and
 62 have one). The 2,283,901,964-byte SDF has SHA-256
 `de9a9bbc1e71bf9ab475663acf593a1d9e9107107fb531c832e02b888d196276`.
-The generated dataset, query files, indexes and full reports remain outside
-Git in ignored `build/` artifacts.
+The same sample can be regenerated with RDKit 2026.09.2 using:
+
+```powershell
+python scripts/prepare_chembl_benchmark.py `
+  --output build\chembl37-diverse-250000-multiconformer-repro `
+  --count 250000 --candidate-pages 401 --page-size 1000 `
+  --selection-strategy catalog-random --seed 1729 --threads 12 `
+  --conformers-per-molecule 2
+```
+
+The manifest records the selected IDs, failed page offsets, structure
+processing failures and per-molecule conformer shortfalls. API availability
+can change over time; an exact SDF hash is only expected when the same ChEMBL
+release data and cached page responses are used. The generated dataset, query
+files, indexes and full reports remain outside Git in ignored `build/`
+artifacts.
 
 | Platform | Build wall time | Index creation | Index size | Peak working set |
 |---|---:|---:|---:|---:|
@@ -202,27 +216,46 @@ Git in ignored `build/` artifacts.
 | Ubuntu 22.04 Linux reference, 8 threads | 3,475.37 s | 1,855.33 s | 32,844,744,811 B | 13,484,818,432 B |
 
 The two independently built indexes contained all 249,490 molecules and
-498,918 conformers. A three-point query returned 9,510 conformer hits from
-4,307 molecules (8,614 conformers); a 21-point query returned two conformer
-hits from one molecule. The strict cross-platform comparison passed at eight
-threads: hit identities, conformer counts, ranking and RMSDs matched for both
-queries, with maximum RMSD delta 0.0 at tolerance `1e-5`. Three-repeat results
-were also internally consistent on each platform. Reusing the saved indexes
-for one- and eight-thread searches passed the same consistency check. This
-compares search results from separately built indexes; it does not establish
-cross-platform database-file interchange.
+498,918 conformers. The first comparison used locally generated queries that
+were not retained, so they could not be reconstructed from the report alone.
+The reproducible query set now uses the first SDF record, `CHEMBL588828`, and
+is checked in under `tests/fixtures/chembl37_benchmark_queries/`. Regenerate
+both query files with the Pharmer executable built on the platform being
+tested:
 
-Warm Windows search wall times were approximately 0.12–0.14 s across both
-queries and thread counts. Warm Linux eight-thread repeats took 0.104–0.159 s;
-one-thread repeats took 0.105–0.162 s. The first Linux three-point search took
-1.674 s wall time and the first 21-point search took 8.167 s (7.44 s in native
-search execution); subsequent repeats were much faster. These cold/cache
-outliers remain below the one-minute target for this dataset. Optional export
-of the 9,510-hit three-point result took 261.09 s on the first Linux run
-(23,898,922-byte SDF) and 104.21 s on a subsequent one-thread run; the warm
-eight-thread export took 0.41 s. Export cost is separate from screening and
-varies sharply with database page-cache state. Exported file sizes differed
-slightly between platforms, and byte-for-byte SDF equality was not tested.
+```powershell
+python scripts/prepare_chembl_benchmark_queries.py `
+  --input build\chembl37-diverse-250000-multiconformer\chembl_37_diverse_249490_2confs.sdf `
+  --output-dir build\chembl37-diverse-250000-multiconformer\queries
+```
+
+The helper runs native pharmacophore generation on the complete first SDF
+record, normalizes numeric JSON spellings, and selects the first three
+`Aromatic` features in native feature order for the smaller query. The full
+query has 21 features. Their canonical LF JSON SHA-256 values are
+`775af23d2d13e50fc80e18b5f27f8ebe1e005cdb19163618de7fe2d395ec2616` (full)
+and `e15dbb5d1f6e7fd1a30497488641b77e3a858b06c2233cb4e24632de7aff2f0e`
+(three Aromatic features).
+
+For these checked-in queries, the three-feature search returned 4,533 hits
+covering 1,856 molecules and 3,710 conformers; the full query returned two
+hits covering one molecule and two conformers. Windows and Linux hit
+identities, conformer counts, ranking and RMSDs matched exactly at both one
+and eight threads; maximum RMSD delta was 0. The table gives the median of
+three search wall-time measurements. The first Linux single-thread measurement
+was a cold/cache outlier (0.616 s for the three-feature query and 3.834 s for
+the full query); later repeats were at or below 0.111 s.
+
+| Query | Windows 1 thread | Windows 8 threads | Linux 1 thread | Linux 8 threads |
+|---|---:|---:|---:|---:|
+| 3 Aromatic features | 0.109 s | 0.109 s | 0.111 s | 0.158 s |
+| 21 features | 0.142 s | 0.109 s | 0.111 s | 0.108 s |
+
+These search timings exclude database construction. The older 9,510-hit
+three-point run also measured optional SDF export, but that query was not
+retained, so its export time is not a reproducible measurement for the
+checked-in queries. Export performance should be measured with the query and
+index available on the target platform.
 
 The Windows benchmark's original file-backed output capture truncated stdout
 on a broad query, causing the report to show zero rows even though exported

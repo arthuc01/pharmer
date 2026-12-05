@@ -196,6 +196,11 @@ if(BUILD_TESTING)
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_benchmark_harness.py"
     )
     add_test(
+        NAME benchmark_query_preparation
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_prepare_chembl_benchmark_queries.py"
+    )
+    add_test(
         NAME windows_package_licenses
         COMMAND ${Python3_EXECUTABLE}
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_package_windows.py"
