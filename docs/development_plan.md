@@ -51,6 +51,13 @@ CI run 79 passed on commit `7617ea6896a99da7e1236ddfe3f8cb21259b22e5`.
 The pinned Linux reference job and Windows build, regression, portable ZIP,
 and isolated extracted-package checks all passed.
 
+CI run 81 passed on commit `affe714f46bba14fcf4ffefc0fbd5a4c418c73a9`.
+The pinned Linux reference job and native Windows build, regression, portable
+ZIP, and isolated extracted-package checks passed. The ZIP is 19,940,451 bytes
+with SHA-256
+`713c973d65f6d94412e2244a9de301e47f3e3a6b453374a4d83cf374f06e3e7d`; it is
+available from [run 81](https://github.com/arthuc01/pharmer/actions/runs/47543990791).
+
 CI run 70 passed on commit `902ddb67743fbb2778609b6c55f8562cb53d5bd2`.
 Both the pinned Linux reference regression and the native Windows build,
 regression suite, portable ZIP assembly, and isolated extracted-package tests
