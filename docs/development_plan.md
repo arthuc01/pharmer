@@ -65,6 +65,21 @@ hashes with exact hit sets, ranked order, conformer counts, and RMSDs.
 `tests/test_benchmark_harness.py` passed 11 tests after the comparator gained
 selectable thread-count baselines.
 
+Also on 2026-12-05, a diverse 249,490-molecule / 498,918-conformer ChEMBL 37
+sample completed on Windows and native Ubuntu 22.04 Linux. Independently built
+indexes contained every input molecule and conformer. The three- and 21-point
+queries produced identical hit identities, conformer counts, rank order, and
+RMSDs across platforms at eight threads; one- and eight-thread reused-index
+checks were consistent as well. Warm searches took about 0.10–0.16 seconds.
+Initial cold/cache runs were slower but remained below one minute; optional
+large-result SDF export took up to 261 seconds on a cold run. Benchmark output
+capture was changed to concurrently drain subprocess pipes after a Windows
+file-backed capture truncated result rows. The harness tests now exercise
+large simultaneous stdout/stderr and multiple thread counts against one
+existing index. Search results and timings are recorded in
+`docs/benchmarks.md`; database files are not treated as cross-platform
+interchangeable.
+
 ## Development rules
 
 - Preserve the original tagged source and attribution.
@@ -76,7 +91,7 @@ selectable thread-count baselines.
 ## Current limitations
 
 - The 998,071-molecule ChEMBL 37 benchmark has Windows and native Linux eight-thread builds and search reports. Hit sets, conformer counts, ranking, and RMSDs match exactly for both query sizes. Warm searches met the one-minute target; cold Windows paging took 91.94 s and the Linux 19,984-hit SDF export took 432.41 s. A separate 9,974-molecule / 19,944-conformer ChEMBL panel passed exact cross-platform hit and RMSD comparison. Reports and databases remain in ignored `build` artifacts.
-- Scientific evidence covers the fixed feature panel, repeated features, rigid transforms, direction constraints, tolerance boundaries, a two-conformer fixture, and the 9,974-molecule / 19,944-conformer set. Single-conformer ChEMBL sets extend through 998,071 molecules. Broader directional geometries, data-corruption detection, and multi-conformer performance at 250,000 or one million molecules remain open.
+- Scientific evidence covers the fixed feature panel, repeated features, rigid transforms, direction constraints, tolerance boundaries, and diverse ChEMBL multi-conformer sets through 249,490 molecules / 498,918 conformers. Single-conformer ChEMBL sets extend through 998,071 molecules. Broader directional geometries, data-corruption detection, and multi-conformer performance at one million molecules remain open.
 - The self-contained Windows ZIP passed hosted extracted-package tests with PATH restricted to the bundle plus the system directory. Actions run 48 passed both platform jobs, the Unicode package-root wrapper check, and the direction-mask regression.
 - Windows Actions builds pinned Open Babel 2.4.1 with compatibility patches. `ci/msys2-ucrt64.lock` records the 69-package UCRT64 set from the validated build, and CI rejects package-version drift immediately after setup. Package archives still come from the live MSYS2 repository; the lock detects changes but does not mirror the archived package binaries.
 - Database page formats vary between tested Linux and Windows builds. Generate and search a database on the same platform and software build.

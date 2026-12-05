@@ -27,6 +27,11 @@ development work and do not imply a usable release.
 - Added an existing-database benchmark mode so repeated searches can be
   recorded without rebuilding a large Pharmer index. Reports mark reused
   databases and leave build timings unavailable.
+- Changed benchmark subprocess output capture to drain stdout and stderr
+  concurrently, fixing truncated Windows result rows on broad queries. The
+  existing-database mode now supports checking one index at multiple thread
+  counts. A 249,490-molecule / 498,918-conformer ChEMBL 37 cross-platform run
+  and measured timings are documented in `docs/benchmarks.md`.
 - Added selectable thread-count baselines to cross-platform benchmark report
   comparison, allowing checks against search-only reports that contain only
   multithreaded runs.

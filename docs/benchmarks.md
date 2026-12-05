@@ -18,9 +18,9 @@ search. A completed run is marked `complete`; if the process is interrupted,
 the last saved report remains available with its progress fields. The report
 includes the following fields. For an existing database, pass
 `--existing-database`, `--existing-molecules`, and
-`--existing-conformations` with a single `--threads` value. Such a report marks
-the database as reused and leaves build timing fields empty rather than
-implying that a build was measured.
+`--existing-conformations`; multiple thread counts can reuse the same index.
+Such a report marks the database as reused and leaves build timing fields empty
+rather than implying that a build was measured.
 
 - Dataset source/version, licence and input hash; OS, architecture, processor,
   logical CPU count, installed memory, Python, benchmark source revision,
@@ -183,6 +183,53 @@ python scripts/compare_benchmark_reports.py `
   --output build\chembl37-multiconformer-10000-comparison.json `
   --threads 8
 ```
+
+## Catalog-wide 250k multi-conformer sample (2026-12-05)
+
+The ChEMBL 37 catalog-random preparation used 401 evenly spaced catalog pages,
+seed 1729, RDKit 2026.09.2, ETKDGv3 and MMFF optimization when parameters were
+available. Of 250,000 selected structures, 510 failed generation or
+processing; the resulting CC BY-SA 3.0 dataset contains 249,490 unique
+molecules and 498,918 conformers (249,428 molecules have two conformers and
+62 have one). The 2,283,901,964-byte SDF has SHA-256
+`de9a9bbc1e71bf9ab475663acf593a1d9e9107107fb531c832e02b888d196276`.
+The generated dataset, query files, indexes and full reports remain outside
+Git in ignored `build/` artifacts.
+
+| Platform | Build wall time | Index creation | Index size | Peak working set |
+|---|---:|---:|---:|---:|
+| Windows x86-64, 8 threads | 5,520.10 s | 1,158.04 s | 33,500,915,867 B | 13,887,127,552 B |
+| Ubuntu 22.04 Linux reference, 8 threads | 3,475.37 s | 1,855.33 s | 32,844,744,811 B | 13,484,818,432 B |
+
+The two independently built indexes contained all 249,490 molecules and
+498,918 conformers. A three-point query returned 9,510 conformer hits from
+4,307 molecules (8,614 conformers); a 21-point query returned two conformer
+hits from one molecule. The strict cross-platform comparison passed at eight
+threads: hit identities, conformer counts, ranking and RMSDs matched for both
+queries, with maximum RMSD delta 0.0 at tolerance `1e-5`. Three-repeat results
+were also internally consistent on each platform. Reusing the saved indexes
+for one- and eight-thread searches passed the same consistency check. This
+compares search results from separately built indexes; it does not establish
+cross-platform database-file interchange.
+
+Warm Windows search wall times were approximately 0.12–0.14 s across both
+queries and thread counts. Warm Linux eight-thread repeats took 0.104–0.159 s;
+one-thread repeats took 0.105–0.162 s. The first Linux three-point search took
+1.674 s wall time and the first 21-point search took 8.167 s (7.44 s in native
+search execution); subsequent repeats were much faster. These cold/cache
+outliers remain below the one-minute target for this dataset. Optional export
+of the 9,510-hit three-point result took 261.09 s on the first Linux run
+(23,898,922-byte SDF) and 104.21 s on a subsequent one-thread run; the warm
+eight-thread export took 0.41 s. Export cost is separate from screening and
+varies sharply with database page-cache state. Exported file sizes differed
+slightly between platforms, and byte-for-byte SDF equality was not tested.
+
+The Windows benchmark's original file-backed output capture truncated stdout
+on a broad query, causing the report to show zero rows even though exported
+SDF contained 9,510 hits. The harness now drains stdout and stderr concurrently
+through pipes, and tests both streams with output larger than typical pipe
+buffers. The corrected reports and report-to-report comparison are saved under
+`build/chembl37-diverse-250000-multiconformer/`.
 
 ## Catalog-wide 998k sample (2026-12-04)
 

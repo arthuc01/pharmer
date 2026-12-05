@@ -82,7 +82,7 @@ class BenchmarkHarnessTests(unittest.TestCase):
             argv = ["benchmark.py", "--input", str(input_file),
                     "--query", str(query_file), "--output", str(output),
                     "--dataset-source", "test dataset", "--dataset-license", "test",
-                    "--threads", "8", "--repeats", "2",
+                    "--threads", "1", "8", "--repeats", "2",
                     "--existing-database", str(database),
                     "--existing-molecules", "10", "--existing-conformations", "10"]
 
@@ -95,11 +95,14 @@ class BenchmarkHarnessTests(unittest.TestCase):
             self.assertEqual(report["status"], "complete")
             self.assertTrue(report["databases"][0]["database_reused"])
             self.assertIsNone(report["databases"][0]["build_wall_seconds"])
-            self.assertEqual(report["databases"][0]["size_bytes"], 8)
-            self.assertEqual(len(report["searches"]), 2)
+            self.assertEqual(len(report["databases"]), 2)
+            self.assertTrue(all(item["database_reused"] for item in report["databases"]))
+            self.assertEqual([item["threads"] for item in report["databases"]], [1, 8])
+            self.assertTrue(all(item["size_bytes"] == 8 for item in report["databases"]))
+            self.assertEqual(len(report["searches"]), 4)
             self.assertTrue(report["thread_consistency"][str(query_file.resolve())][
                 "same_ranked_hit_identities_across_repeats_and_threads"])
-            self.assertEqual(run.call_count, 2)
+            self.assertEqual(run.call_count, 4)
 
     def test_cross_platform_comparison_matches_hit_sets_and_rmsds(self):
         windows = self.report([
@@ -241,11 +244,12 @@ class BenchmarkHarnessTests(unittest.TestCase):
     def test_large_subprocess_output_does_not_block(self):
         result = run_measured(
             FakeEngine(),
-            ["-c", "import sys; sys.stdout.write('x' * 2000000)"],
+            ["-c", "import sys; sys.stdout.write('x' * 2000000); "
+             "sys.stderr.write('y' * 2000000)"],
             timeout=10,
         )
         self.assertEqual(len(result["stdout"]), 2_000_000)
-        self.assertEqual(result["stderr"], "")
+        self.assertEqual(len(result["stderr"]), 2_000_000)
         self.assertEqual(result["stage_timings"], {})
 
     def test_stage_timing_diagnostics_are_captured(self):

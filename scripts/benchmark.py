@@ -11,7 +11,7 @@ import platform
 import re
 import subprocess
 import sys
-import tempfile
+import threading
 import time
 from typing import Optional
 
@@ -131,32 +131,44 @@ def run_measured(engine: Pharmer, args: list[str], timeout: float | None) -> dic
     started = time.perf_counter()
     child_environment = engine._environment()
     child_environment["PHARMER_TIMING"] = "1"
-    # File-backed pipes avoid deadlock when a broad query emits more results
-    # than the platform's anonymous-pipe buffer can hold.
-    with tempfile.TemporaryFile() as stdout_file, tempfile.TemporaryFile() as stderr_file:
-        process = subprocess.Popen(
-            command, stdout=stdout_file, stderr=stderr_file,
-            env=child_environment, cwd=engine._bundle_root)
-        peak = None
+    process = subprocess.Popen(
+        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        env=child_environment, cwd=engine._bundle_root)
+    captured = {}
+
+    def collect_output() -> None:
         try:
-            while process.poll() is None:
-                value = peak_working_set(process.pid)
-                if value is not None:
-                    peak = max(peak or 0, value)
-                if timeout is not None and time.perf_counter() - started > timeout:
-                    raise TimeoutError(
-                        f"Pharmer exceeded benchmark timeout of {timeout}s")
-                time.sleep(0.05)
-            process.wait()
-        except BaseException:
-            if process.poll() is None:
-                process.kill()
-            process.wait()
-            raise
-        stdout_file.seek(0)
-        stderr_file.seek(0)
-        stdout = stdout_file.read().decode("utf-8", errors="replace")
-        stderr = stderr_file.read().decode("utf-8", errors="replace")
+            # communicate() drains both streams while the process runs. A
+            # reader thread is needed because Windows selectors cannot watch
+            # anonymous pipes; waiting first can deadlock on large result sets.
+            captured["streams"] = process.communicate()
+        except BaseException as error:
+            captured["error"] = error
+
+    reader = threading.Thread(target=collect_output, daemon=True)
+    reader.start()
+    peak = None
+    try:
+        while process.poll() is None:
+            value = peak_working_set(process.pid)
+            if value is not None:
+                peak = max(peak or 0, value)
+            if timeout is not None and time.perf_counter() - started > timeout:
+                raise TimeoutError(
+                    f"Pharmer exceeded benchmark timeout of {timeout}s")
+            time.sleep(0.05)
+        reader.join()
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        reader.join()
+        raise
+    if "error" in captured:
+        raise captured["error"]
+    stdout_bytes, stderr_bytes = captured["streams"]
+    stdout = stdout_bytes.decode("utf-8", errors="replace")
+    stderr = stderr_bytes.decode("utf-8", errors="replace")
     wall = time.perf_counter() - started
     if process.returncode:
         raise RuntimeError(
@@ -239,8 +251,6 @@ def main() -> None:
             or (args.timeout is not None and args.timeout <= 0)):
         raise SystemExit("repeats, thread counts and any timeout must be positive")
     if args.existing_database is not None:
-        if len(args.threads) != 1:
-            raise SystemExit("--existing-database requires exactly one thread count")
         if args.existing_molecules is None or args.existing_conformations is None:
             raise SystemExit("--existing-database requires molecule and conformation counts")
         if args.existing_molecules < 1 or args.existing_conformations < 1:
