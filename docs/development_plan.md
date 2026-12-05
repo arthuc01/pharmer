@@ -127,7 +127,8 @@ ranking and RMSDs for one and eight threads. The benchmark documentation now
 records the sample preparation command, query hashes and timings, and labels
 the older unretained-query export timing as non-reproducible. The expanded
 Windows CTest suite passed 6/6 groups after setting temporary storage to E:
-(the system C: drive is full). CI should be rerun for this query-fixture and
-documentation update. Remaining evidence gaps include export timings for the
+(the system C: drive is full). CI run 87 passed both pinned Linux reference regressions and the Windows
+build, regression, ZIP assembly and isolated extracted-package checks on this
+commit. Remaining evidence gaps include export timings for the
 checked-in queries, controlled cold-cache measurement, broader directional
 cases, and one-million-molecule multi-conformer performance.
