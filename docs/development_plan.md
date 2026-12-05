@@ -159,3 +159,8 @@ traversal now checks root-page presence, child page bounds, recursive page
 cycles, split types, and split boundaries before following mapped index data.
 The updated Windows and Ubuntu CTest suites each passed 6/6 groups locally;
 valid reference searches retained the existing hit identities and RMSDs.
+CI run 95 passed both hosted jobs on this code: pinned Linux reference
+regression and native Windows regression/package/extracted-ZIP validation.
+Its 19,956,696-byte Windows artifact has SHA-256
+`6a417e2737e1e0d5699d7f692713d15d460bb34cf5ad23686a0881072b85d76b`
+([run 95](https://github.com/arthuc01/pharmer/actions/runs/47558517128)).
