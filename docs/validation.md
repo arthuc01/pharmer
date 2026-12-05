@@ -270,7 +270,7 @@ molecules; the 21-feature query returned one molecule on each platform.
 Single/multithreaded repeated results were consistent in both reports.
 
 Warm subprocess search medians were under one second on Windows and roughly
-0.9â€“1.6 seconds in the Linux Docker/WSL2 reference environment. However, the
+0.9-1.6 seconds in the Linux Docker/WSL2 reference environment. However, the
 first Windows one-thread three-feature invocation took 497.6 seconds wall
 time, while Pharmer's internal search timer reported 0.64 seconds. Database
 loading occurs before that internal timer. The one-minute target is therefore

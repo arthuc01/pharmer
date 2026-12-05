@@ -164,7 +164,7 @@ hits from 17,990 molecules each time. The two warm repeats took 0.166 and
 0.171 s wall time; the native search stage was 0.06 s. The query SHA-256 is
 `d9440a9cdb81d92a273d5144fc489c6ab81e6cead37bb458b082058945b55a49`.
 The 21-point query had zero hits in all three repeats; two warm runs took
-0.115 and 0.119 s wall time (native search stage 0.01â€“0.02 s). Its SHA-256 is
+0.115 and 0.119 s wall time (native search stage 0.01-0.02 s). Its SHA-256 is
 `daa0e9bbfbd38580c4391f7142f945a99fb2a81e71ecb8e6da9063d73ac73217`. The
 warm searches meet the one-minute target at roughly one million molecules.
 The first direct three-point invocation immediately after database creation
