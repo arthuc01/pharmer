@@ -89,10 +89,12 @@ the exact available-page sample can be resumed and reproduced. A small
 sample was prepared successfully after earlier intermittent API errors. The
 helper samples pages across the molecule catalog with a deterministic query,
 filters for structures with canonical SMILES, molecular weight 150 to 700 Da,
-and at least eight heavy atoms. It then generates one 3D conformer per molecule
-using RDKit ETKDGv3 and MMFF optimization where
-parameters are available. `--threads N` parallelizes independently seeded
-conformer jobs while preserving the selected molecule order; molecule-level
+and at least eight heavy atoms. It generates 3D conformers using RDKit ETKDGv3
+and MMFF optimization where parameters are available. One conformer per
+molecule is the default; `--conformers-per-molecule N` requests multiple
+conformers. `--threads N` parallelizes independently seeded molecule jobs while
+preserving selected order. The manifest records requested and actual conformer
+counts, embedding failures, and per-molecule shortfalls; molecule-level
 embedding or serialization failures are recorded in the manifest and do not
 abort the whole sample. API page requests use retries and an extended timeout;
 pages still unavailable after retries are marked in the cache and skipped. The
@@ -122,14 +124,65 @@ python scripts/prepare_chembl_benchmark.py `
 ```
 
 RDKit is only needed for this development dataset-preparation step; it is not a
-PharmerPortable runtime dependency. Keep the generated SDF outside Git. The
-initial set contains one generated conformer per molecule, so it measures
-single-conformer screening and must not be presented as a multi-conformer
-benchmark. ChEMBL is licensed CC BY-SA 3.0; preserve attribution and license
-terms for any redistribution of the derived set. The official [ChEMBL data
+PharmerPortable runtime dependency. Keep the generated SDF outside Git. Initial
+benchmark sets used one conformer per molecule; the multi-conformer run below
+records conformer expansion and its shortfalls. ChEMBL is licensed CC BY-SA
+3.0; preserve attribution and license terms for any redistribution of the
+derived set. The official [ChEMBL data
 services documentation](https://chembl.gitbook.io/chembl-interface-documentation/web-services/chembl-data-web-services)
 describes the paginated API, and the [ChEMBL site](https://www.ebi.ac.uk/chembl/)
 states its current license.
+
+## Diverse multi-conformer validation (2026-12-05)
+
+The preparation helper was extended with `--conformers-per-molecule` and
+validated on a catalog-wide ChEMBL 37 sample. Reproduce the selection and
+conformer settings with:
+
+```powershell
+python scripts/prepare_chembl_benchmark.py `
+  --output build\chembl37-multiconformer-10000 `
+  --count 9987 --candidate-pages 200 --page-size 100 `
+  --selection-strategy catalog-random --seed 1729 --threads 8 `
+  --conformers-per-molecule 2
+```
+
+The 200 evenly spaced pages yielded 18,937 candidates. Of 9,987 requested
+molecules, 13 failed ETKDGv3 embedding; four more generated only one of the two
+requested conformers. The resulting set contains 9,974 unique molecules and
+19,944 conformers (9,970 molecules with two conformers and four with one).
+RDKit 2026.09.2 generated the conformers and applied MMFF optimization when
+parameters were available. The CC BY-SA 3.0 SDF is 90,714,806 bytes with
+SHA-256
+`3ff9d316923a25a5e3e67703a2e52efb25d72ac1e8157c165ab2025ff69ff74e`.
+The adjacent manifest records the selected IDs, failures, shortfalls, seed,
+release, and preparation parameters.
+
+The same SDF was indexed independently on Windows and Linux. Pharmer reported
+9,974 molecules and 19,944 conformations on both. The Windows index is
+1,256,353,321 bytes; the Linux index is 1,246,653,991 bytes. A 16-feature
+query generated from the first conformer returned both conformers of molecule
+ID 0 on both builds, each at RMSD `0.00060913194`. The exact hit set, two-hit
+count, rank, and RMSD matched over three repeated eight-thread searches; the
+cross-platform report comparison passed with maximum RMSD delta 0.0 at
+tolerance `1e-5`. The query SHA-256 is
+`39aaff6289c4105ad58e58602253c6f1a3aabb600deabd8406925dcd68f11d42`.
+
+This checks cross-platform behavior with multiple conformers across roughly
+10,000 diverse molecules. The databases were read from the Windows-mounted
+workspace in WSL, so Linux wall times are not a controlled platform benchmark.
+It does not establish multi-conformer throughput at 250,000 or one million
+molecules. SDF, indexes, reports, and query remain in ignored `build/`.
+
+The saved comparison can be regenerated with:
+
+```powershell
+python scripts/compare_benchmark_reports.py `
+  --windows-report build\chembl37-multiconformer-10000-report-win\benchmark.json `
+  --linux-report build\chembl37-multiconformer-10000-report-linux\benchmark.json `
+  --output build\chembl37-multiconformer-10000-comparison.json `
+  --threads 8
+```
 
 ## Catalog-wide 998k sample (2026-12-04)
 

@@ -17,8 +17,10 @@ three- and 21-point queries. On Windows, warm searches against a 998,071-
 molecule ChEMBL sample took 0.166–0.171 s and 0.115–0.119 s respectively;
 the cold three-point invocation took 91.94 s and its index was 93.22 GiB. A
 cross-platform million-molecule comparison passed with exact hit identities
-and RMSDs; a diverse multi-conformer large-library benchmark remains open.
-See [benchmarks](docs/benchmarks.md) and [validation](docs/validation.md).
+and RMSDs. A separate 9,974-molecule, 19,944-conformer ChEMBL test also
+matched across platforms; multi-conformer performance at 250,000 or one
+million molecules remains unmeasured. See [benchmarks](docs/benchmarks.md)
+and [validation](docs/validation.md).
 
 Original work: David Ryan Koes and Carlos J. Camacho, *Pharmer: Efficient and
 Exact Pharmacophore Search*, *Journal of Chemical Information and Modeling*

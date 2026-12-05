@@ -6,6 +6,10 @@ development work and do not imply a usable release.
 
 ## Unreleased
 
+- Added deterministic multi-conformer preparation to the ChEMBL benchmark
+  helper. The generated manifest records requested and actual conformer counts,
+  per-molecule shortfalls, and embedding failures. A 9,974-molecule / 19,944-
+  conformer cross-platform validation set is documented in `docs/benchmarks.md`.
 - New databases include a `pharmer-abi` sidecar recording the Pharmer version,
   platform, architecture, compiler version, and Open Babel version. Search
   rejects databases carrying a different marker while retaining support for

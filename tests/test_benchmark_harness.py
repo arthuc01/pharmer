@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 
@@ -148,6 +149,68 @@ class BenchmarkHarnessTests(unittest.TestCase):
         self.assertNotEqual(first, other_seed)
         self.assertEqual(len(first), 25)
         self.assertEqual(len({record[0] for record in first}), 25)
+
+    def test_chembl_preparer_emits_requested_conformers(self):
+        class FakeMolecule:
+            def __init__(self):
+                self.properties = {}
+
+            def SetProp(self, name, value):
+                self.properties[name] = value
+
+        class FakeWriter:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def SetKekulize(self, _value):
+                pass
+
+            def write(self, molecule, confId):
+                conformer_index = molecule.properties.get(
+                    "PHARMER_CONFORMER_INDEX", "single")
+                self.stream.write(f"{conformer_index}:{confId}\n")
+
+            def flush(self):
+                pass
+
+            def close(self):
+                pass
+
+        chem = ModuleType("rdkit.Chem")
+        chem.MolFromSmiles = lambda _smiles: FakeMolecule()
+        chem.AddHs = lambda value: value
+        chem.SDWriter = FakeWriter
+
+        all_chem = ModuleType("rdkit.Chem.AllChem")
+        all_chem.ETKDGv3 = lambda: type("Params", (), {})()
+        all_chem.EmbedMolecule = lambda _mol, params: 0
+        all_chem.EmbedMultipleConfs = lambda _mol, numConfs, params: [10, 20][:numConfs]
+        all_chem.MMFFHasAllMoleculeParams = lambda _mol: True
+        optimized = []
+        all_chem.MMFFOptimizeMolecule = lambda _mol, maxIters, confId: optimized.append(confId)
+
+        rdkit = ModuleType("rdkit")
+        rdkit.Chem = chem
+        chem.AllChem = all_chem
+        with patch.dict(sys.modules, {
+                "rdkit": rdkit,
+                "rdkit.Chem": chem,
+                "rdkit.Chem.AllChem": all_chem,
+        }):
+            result = prepare_chembl_benchmark._embed_record(
+                (0, "CHEMBL1", "CC", "ChEMBL_37", 1729, 2))
+            self.assertEqual(optimized, [10, 20])
+            optimized.clear()
+            single_result = prepare_chembl_benchmark._embed_record(
+                (1, "CHEMBL2", "CC", "ChEMBL_37", 1729, 1))
+
+        self.assertEqual(result[:2], (0, "CHEMBL1"))
+        self.assertEqual(result[3:], (2, ""))
+        self.assertEqual(result[2], "0:10\n1:20\n")
+        self.assertEqual(single_result[:2], (1, "CHEMBL2"))
+        self.assertEqual(single_result[3:], (1, ""))
+        self.assertEqual(single_result[2], "single:0\n")
+        self.assertEqual(optimized, [0])
 
     def test_chembl_page_cache_records_and_reuses_failures(self):
         def fake_get_json(url):

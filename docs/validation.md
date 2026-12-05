@@ -2,6 +2,19 @@
 
 ## Current evidence
 
+On 2026-12-05, the benchmark preparer created a CC BY-SA 3.0 ChEMBL 37 set
+with 9,974 unique molecules and 19,944 conformers. Windows and Linux built
+separate indexes and both reported 9,974 molecules/19,944 conformers. A
+16-feature query matched the two conformers of molecule ID 0 at RMSD
+`0.00060913194`; three repeated eight-thread searches had identical ranked
+hits and exact RMSDs. The cross-platform report comparison passed with maximum
+RMSD delta 0.0 at tolerance `1e-5`. Thirteen requested molecules failed
+embedding and four generated one rather than two conformers; the preparation
+manifest records both. Dataset and report details are in
+[`benchmarks.md`](benchmarks.md). This is moderate-scale correctness evidence,
+not a multi-conformer throughput measurement at 250,000 or one million
+molecules.
+
 GitHub Actions run 70 passed on commit `902ddb67743fbb2778609b6c55f8562cb53d5bd2`:
 the pinned Linux reference build and CTest, native Windows build and CTest,
 portable ZIP assembly, and extracted-package tests with isolated `PATH` all

@@ -112,8 +112,10 @@ closure and runtime data passed a smoke test from an extracted directory with
 restricted `PATH` on the current hosted Windows build. Both jobs in Actions
 run 40 passed. The extracted package also passed the isolated-path smoke test
 from a folder with spaces and a non-ASCII character, using a temporary drive
-alias. Large representative performance measurement remains outstanding;
-scientific coverage and remaining cases are summarized in `validation.md`.
+alias. Diverse single-conformer performance has been measured through 998,071
+molecules, and a 9,974-molecule multi-conformer set now has matching Windows
+and Linux hit identities and RMSDs. Large multi-conformer performance and the
+remaining scientific cases are summarized in `validation.md`.
 
 ## Recommended porting order
 

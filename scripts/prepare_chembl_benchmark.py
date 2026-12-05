@@ -25,9 +25,11 @@ API_REQUEST_TIMEOUT = 90
 API_DOWNLOAD_WORKERS = 4
 
 
-def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, str]:
-    """Embed one independently seeded ligand and return its SDF record."""
-    index, chembl_id, smiles, release, seed = task
+def _embed_record(
+    task: tuple[int, str, str, str, int, int],
+) -> tuple[int, str, str, int, str]:
+    """Embed one ligand and return its SDF records and conformer count."""
+    index, chembl_id, smiles, release, seed, conformers_per_molecule = task
     try:
         from rdkit import Chem
         from rdkit.Chem import AllChem
@@ -39,10 +41,17 @@ def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, 
         params = AllChem.ETKDGv3()
         params.randomSeed = seed + index
         params.numThreads = 1
-        if AllChem.EmbedMolecule(molecule, params) != 0:
-            return index, chembl_id, "", "ETKDGv3 embedding failed"
-        if AllChem.MMFFHasAllMoleculeParams(molecule):
-            AllChem.MMFFOptimizeMolecule(molecule, maxIters=200)
+        if conformers_per_molecule == 1:
+            if AllChem.EmbedMolecule(molecule, params) != 0:
+                return index, chembl_id, "", 0, "ETKDGv3 embedding failed"
+            conformer_ids = [0]
+        else:
+            conformer_ids = list(AllChem.EmbedMultipleConfs(
+                molecule, numConfs=conformers_per_molecule, params=params))
+            if not conformer_ids:
+                return index, chembl_id, "", 0, "ETKDGv3 embedding failed"
+
+        has_mmff = AllChem.MMFFHasAllMoleculeParams(molecule)
         molecule.SetProp("_Name", chembl_id)
         molecule.SetProp("CHEMBL_ID", chembl_id)
         molecule.SetProp("CANONICAL_SMILES", smiles)
@@ -51,12 +60,18 @@ def _embed_record(task: tuple[int, str, str, str, int]) -> tuple[int, str, str, 
         buffer = StringIO()
         writer = Chem.SDWriter(buffer)
         writer.SetKekulize(False)
-        writer.write(molecule)
+        for conformer_index, conformer_id in enumerate(conformer_ids):
+            if has_mmff:
+                AllChem.MMFFOptimizeMolecule(
+                    molecule, maxIters=200, confId=conformer_id)
+            if conformers_per_molecule > 1:
+                molecule.SetProp("PHARMER_CONFORMER_INDEX", str(conformer_index))
+            writer.write(molecule, confId=conformer_id)
         writer.flush()
         writer.close()
-        return index, chembl_id, buffer.getvalue(), ""
+        return index, chembl_id, buffer.getvalue(), len(conformer_ids), ""
     except Exception as error:
-        return index, chembl_id, "", f"{type(error).__name__}: {error}"
+        return index, chembl_id, "", 0, f"{type(error).__name__}: {error}"
 
 
 def get_json(url: str) -> dict:
@@ -150,6 +165,8 @@ def main() -> None:
                         help="Molecule selection method (default: maxmin)")
     parser.add_argument("--threads", type=int, default=1,
                         help="Parallel conformer workers (default: 1)")
+    parser.add_argument("--conformers-per-molecule", type=int, default=1,
+                        help="ETKDGv3 conformers per selected molecule (default: 1)")
     parser.add_argument("--expected-release", default="ChEMBL_37",
                         help="Fail if the live API release differs (default: ChEMBL_37)")
     args = parser.parse_args()
@@ -157,9 +174,11 @@ def main() -> None:
     if output.exists():
         raise SystemExit(f"Refusing to overwrite existing output directory: {output}")
     if (args.count < 1 or args.candidate_pages < 1 or args.threads < 1
+            or args.conformers_per_molecule < 1
             or not 1 <= args.page_size <= 1000):
         raise SystemExit(
-            "count, candidate-pages, and threads must be positive; page-size must be 1..1000")
+            "count, candidate-pages, threads, and conformers-per-molecule must be positive; "
+            "page-size must be 1..1000")
 
     try:
         from rdkit import Chem, rdBase
@@ -319,14 +338,17 @@ def main() -> None:
     staging_sdf_path = output / ".selected_molecules.sdf"
     embedding_failures = []
     processing_failures = []
+    conformer_shortfalls = []
+    generated_conformer_count = 0
     selected_ids = []
-    tasks = ((index, chembl_id, smiles, release, args.seed)
+    tasks = ((index, chembl_id, smiles, release, args.seed,
+              args.conformers_per_molecule)
              for index, (chembl_id, smiles) in enumerate(selected))
     with staging_sdf_path.open("w", encoding="utf-8", newline="") as sdf_stream:
         if args.threads == 1:
             results = map(_embed_record, tasks)
             for completed, result in enumerate(results, 1):
-                index, chembl_id, sdf_record, error = result
+                index, chembl_id, sdf_record, conformer_count, error = result
                 if error:
                     if error == "ETKDGv3 embedding failed":
                         embedding_failures.append(chembl_id)
@@ -334,13 +356,20 @@ def main() -> None:
                 else:
                     sdf_stream.write(sdf_record)
                     selected_ids.append(chembl_id)
+                    generated_conformer_count += conformer_count
+                    if conformer_count != args.conformers_per_molecule:
+                        conformer_shortfalls.append({
+                            "molecule_id": chembl_id,
+                            "requested": args.conformers_per_molecule,
+                            "generated": conformer_count,
+                        })
                 if completed % 1000 == 0:
                     print(f"Prepared {completed}/{args.count} molecules", flush=True)
         else:
             with ProcessPoolExecutor(max_workers=args.threads) as executor:
                 results = executor.map(_embed_record, tasks, chunksize=10)
                 for completed, result in enumerate(results, 1):
-                    index, chembl_id, sdf_record, error = result
+                    index, chembl_id, sdf_record, conformer_count, error = result
                     if error:
                         if error == "ETKDGv3 embedding failed":
                             embedding_failures.append(chembl_id)
@@ -348,6 +377,13 @@ def main() -> None:
                     else:
                         sdf_stream.write(sdf_record)
                         selected_ids.append(chembl_id)
+                        generated_conformer_count += conformer_count
+                        if conformer_count != args.conformers_per_molecule:
+                            conformer_shortfalls.append({
+                                "molecule_id": chembl_id,
+                                "requested": args.conformers_per_molecule,
+                                "generated": conformer_count,
+                            })
                     if completed % 1000 == 0:
                         print(f"Prepared {completed}/{args.count} molecules", flush=True)
     if not selected_ids:
@@ -355,7 +391,10 @@ def main() -> None:
         output.rmdir()
         raise SystemExit("No selected molecules could be embedded")
 
-    sdf_path = output / f"{release.lower()}_diverse_{len(selected_ids)}.sdf"
+    conformer_suffix = (f"_{args.conformers_per_molecule}confs"
+                        if args.conformers_per_molecule > 1 else "")
+    sdf_path = output / (
+        f"{release.lower()}_diverse_{len(selected_ids)}{conformer_suffix}.sdf")
     staging_sdf_path.replace(sdf_path)
 
     manifest = {
@@ -391,12 +430,17 @@ def main() -> None:
         },
         "3d_preparation": {
             "rdkit_version": rdBase.rdkitVersion,
-            "method": "ETKDGv3, one conformer per molecule, followed by MMFF optimization when parameters are available",
+            "method": (
+                "ETKDGv3, followed by MMFF optimization of each generated conformer "
+                "when parameters are available"),
+            "requested_conformers_per_molecule": args.conformers_per_molecule,
             "seed_rule": "base seed plus zero-based selected molecule index",
             "worker_count": args.threads,
             "embedding_failures": embedding_failures,
             "processing_failures": processing_failures,
             "generated_molecule_count": len(selected_ids),
+            "generated_conformer_count": generated_conformer_count,
+            "conformer_shortfalls": conformer_shortfalls,
         },
         "selected_molecule_ids": selected_ids,
         "sdf": {"filename": sdf_path.name, "sha256": sha256(sdf_path),
@@ -409,6 +453,7 @@ def main() -> None:
         "release": release,
         "candidates": len(records),
         "generated": len(selected_ids),
+        "generated_conformers": generated_conformer_count,
         "embedding_failures": embedding_failures,
         "processing_failures": processing_failures,
         "sdf": str(sdf_path),

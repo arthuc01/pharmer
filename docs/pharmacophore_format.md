@@ -3,8 +3,9 @@
 This describes behavior found in upstream commit
 `2190ad7189d8a80abd26b3b89e2f436be559441e`. Common fields and search behavior
 have been exercised against the pinned Linux reference and native Windows
-builds. Directional and optional-feature edge cases remain source-audited only;
-those details are not a complete executable compatibility guarantee.
+builds. Directional donor behavior has focused executable checks; optional
+feature edge cases remain source-audited only. Those details are not a complete
+executable compatibility guarantee.
 
 ## Supported query inputs
 
