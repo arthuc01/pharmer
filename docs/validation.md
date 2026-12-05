@@ -2,6 +2,13 @@
 
 ## Latest validated state (2026-12-05)
 
+GitHub Actions run 93 passed both platform jobs with the out-of-range
+molecule-offset corruption regression. The pinned Linux reference tests passed;
+the Windows build, regression suite, portable ZIP assembly, and extracted
+package test also passed. The ZIP is 19,954,976 bytes with SHA-256
+`30a3a84196848a784efb0bf9e8bbf6ed1da8318c1063e34a66aa86fd8c6bb4ef`; see
+[run 93](https://github.com/arthuc01/pharmer/actions/runs/47556183359).
+
 GitHub Actions run 90 passed both platform jobs with the expanded aromatic
 rotation regression. The pinned Linux reference tests passed; the Windows
 build, regressions, portable ZIP assembly, and isolated extracted-package test

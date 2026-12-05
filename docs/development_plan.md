@@ -150,4 +150,7 @@ pass 6/6 groups with
 the regression. Arbitrary same-size coordinate/fingerprint corruption still
 lacks checksum detection and remains an expected-failure test. Remaining
 evidence gaps include that general integrity check, broader directional
-geometries, and one-million-molecule multi-conformer performance.
+geometries, and one-million-molecule multi-conformer performance. CI run 93
+passed both pinned Linux and Windows packaging/regression jobs; its Windows
+ZIP SHA-256 is `30a3a84196848a784efb0bf9e8bbf6ed1da8318c1063e34a66aa86fd8c6bb4ef`
+([run 93](https://github.com/arthuc01/pharmer/actions/runs/47556183359)).
