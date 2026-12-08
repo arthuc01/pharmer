@@ -39,7 +39,10 @@ Actions runs 61 through 68 passed on both platforms. The local pinned Docker
 reference build passed its four CTest groups on 2026-12-04, and the native
 Ubuntu 22.04 WSL build passed five groups on 2026-12-05. Runs 55 through 58
 failed in the hosted Linux apt step because `snapshot.ubuntu.com` returned
-HTTP 500/502/503. The ZIP is a development artifact, not a stable release.
+HTTP 500/502/503. The current Windows development prerelease is available from
+the [v0.1.0-preview.1 GitHub release](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).
+It is not a stable release; see [`validation.md`](validation.md) for the open
+validation work.
 
 Relevant CMake settings for that build were:
 

@@ -1,16 +1,15 @@
 # Windows quickstart
 
-The dependency-closed ZIP is assembled by the Windows CI workflow. The package
-from [Actions run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113)
-passed on a clean GitHub Windows runner, including the extracted-package smoke
-test with Pharmer DLL lookup restricted to the package and Windows system
-directory. Download the `pharmerportable-windows-x86_64` artifact from that run.
-The Actions artifact archive is 19,959,803 bytes and has SHA-256
-`3427323c02160277c937c5a74e9b229ca2cce01ecb88c1dfb04f1d87768e6000` (the
-digest covers GitHub's downloadable artifact archive). No stable release has
-been published.
+Download the [Windows x86-64 portable ZIP from the development
+prerelease](https://github.com/arthuc01/pharmer/releases/download/v0.1.0-preview.1/pharmerportable-windows-x86_64.zip).
+The package is built and tested by the Windows CI workflow, including an
+extracted-package smoke test on a clean Windows runner with Pharmer DLL lookup
+restricted to the package and Windows system directory. The [validated build
+workflow](https://github.com/arthuc01/pharmer/actions/workflows/ci.yml) records
+the source and test results. This is a development prerelease, not a stable
+release.
 
-Use the ZIP artifact from a successful Windows CI run:
+Use the downloaded release ZIP:
 
 1. Extract it to a writable folder, such as `C:\PharmerPortable`. The Python
    API supports package folders with spaces and non-ASCII characters by using

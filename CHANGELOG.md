@@ -1,8 +1,19 @@
 # Changelog
 
-All notable changes to PharmerPortable will be recorded here. Until a ported
-build has passed scientific and package validation, entries describe
-development work and do not imply a usable release.
+All notable changes to PharmerPortable will be recorded here. Prereleases are
+development downloads; a stable release requires the remaining validation
+work recorded in `docs/validation.md`.
+
+## v0.1.0-preview.1 — Development prerelease (2026-12-08)
+
+- Published a portable native Windows x86-64 ZIP with the Pharmer executable,
+  runtime DLLs, Open Babel data, licences, examples, Python wrapper and docs.
+- The package passed the Windows regression suite and extracted-package test
+  in [Actions run 106](https://github.com/arthuc01/pharmer/actions/runs/47564277857).
+- This is a development prerelease, not a stable release. Known validation
+  gaps include arbitrary same-size database corruption detection and
+  one-million-molecule multi-conformer performance.
+- Download: [Windows portable ZIP](https://github.com/arthuc01/pharmer/releases/download/v0.1.0-preview.1/pharmerportable-windows-x86_64.zip).
 
 ## Unreleased
 

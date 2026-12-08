@@ -2,13 +2,10 @@
 
 ## Latest validated state (2026-12-05)
 
-GitHub Actions run 103 passed both platform jobs with the spatial-index
-corruption regressions. The pinned Linux reference tests passed; the Windows
-build, regression suite, portable ZIP assembly, and extracted-package test
-also passed. The Windows ZIP artifact archive is 19,959,803 bytes with
-SHA-256
-`3427323c02160277c937c5a74e9b229ca2cce01ecb88c1dfb04f1d87768e6000`; see
-[run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113).
+GitHub Actions run 106 passed both platform jobs. The pinned Linux reference
+tests passed; the Windows build, regression suite, portable ZIP assembly, and
+extracted-package test also passed. The Windows portable ZIP is available
+from the [v0.1.0-preview.1 development prerelease](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).
 
 GitHub Actions run 90 passed both platform jobs with the expanded aromatic
 rotation regression. The pinned Linux reference tests passed; the Windows
