@@ -27,20 +27,16 @@ and disabled by default.
 ## Native Windows development build
 
 A native Windows x86-64 MinGW-w64/UCRT build against Open Babel 2.4.1 has been
-demonstrated locally and on a clean GitHub Windows runner. Open Babel 3 is
+demonstrated locally and on clean GitHub Windows runners. Open Babel 3 is
 incompatible with Pharmer's original API and must not be used. The Windows
 workflow builds Open Babel from the pinned source commit, packages the runtime
 DLLs and data, and tests the extracted ZIP from an unrelated working directory
-with a restricted `PATH`. The Windows build, tests, packaging and isolated-path
-smoke test passed in [Actions run 65](https://github.com/arthuc01/pharmer/actions/runs/47455614226).
-The ZIP was extracted and tested from a path containing spaces and a non-ASCII
-character, with `PATH` restricted to the package and Windows system directory.
-Actions runs 61 through 68 passed on both platforms. The local pinned Docker
-reference build passed its four CTest groups on 2026-12-04, and the native
-Ubuntu 22.04 WSL build passed five groups on 2026-12-05. Runs 55 through 58
-failed in the hosted Linux apt step because `snapshot.ubuntu.com` returned
-HTTP 500/502/503. The current Windows development prerelease is available from
-the [v0.1.0-preview.1 GitHub release](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).
+with a restricted `PATH`. [Actions run 108](https://github.com/arthuc01/pharmer/actions/runs/48064133991)
+passed the Linux reference tests and Windows build, regression, packaging,
+and isolated extracted-package checks. Earlier package tests covered paths
+with spaces and non-ASCII characters. The current Windows development
+prerelease is available from the
+[v0.1.0-preview.1 GitHub release](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).
 It is not a stable release; see [`validation.md`](validation.md) for the open
 validation work.
 

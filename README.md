@@ -8,7 +8,7 @@ port, a Linux reference build, and a small Python subprocess API.
 search implementation is retained. Download the [Windows x86-64 portable
 ZIP](https://github.com/arthuc01/pharmer/releases/download/v0.1.0-preview.1/pharmerportable-windows-x86_64.zip).
 The pinned Linux reference build and native Windows x86-64 build pass their
-regression suites; [Actions run 106](https://github.com/arthuc01/pharmer/actions/runs/47564277857)
+regression suites; [Actions run 108](https://github.com/arthuc01/pharmer/actions/runs/48064133991)
 passed Linux and Windows CI, including portable ZIP packaging and an isolated
 extracted-package test. The package also passed with paths containing spaces
 and non-ASCII characters. A seven-molecule feature panel, repeated-feature

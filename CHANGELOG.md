@@ -8,8 +8,9 @@ work recorded in `docs/validation.md`.
 
 - Published a portable native Windows x86-64 ZIP with the Pharmer executable,
   runtime DLLs, Open Babel data, licences, examples, Python wrapper and docs.
-- The package passed the Windows regression suite and extracted-package test
-  in [Actions run 106](https://github.com/arthuc01/pharmer/actions/runs/47564277857).
+- The package passed the Linux reference and Windows regression suites,
+  packaging and extracted-package test in [Actions run 108](https://github.com/arthuc01/pharmer/actions/runs/48064133991).
+- Package SHA-256: `78d0094633336a7282f7d0a28072fbbdc7ee63ceda38b35646522fbaebbfd2cc`.
 - This is a development prerelease, not a stable release. Known validation
   gaps include arbitrary same-size database corruption detection and
   one-million-molecule multi-conformer performance.

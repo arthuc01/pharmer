@@ -205,3 +205,10 @@ Windows regression, portable ZIP, and isolated extracted-package test. Its
 19,959,803-byte Windows artifact has SHA-256
 `3427323c02160277c937c5a74e9b229ca2cce01ecb88c1dfb04f1d87768e6000`
 ([run 103](https://github.com/arthuc01/pharmer/actions/runs/47562803113)).
+CI run 108 passed the pinned Linux reference build and the native Windows
+build, regression suite, portable ZIP and isolated extracted-package test
+after refreshing six MSYS2 UCRT64 package versions observed on the Windows
+runner. The resulting 20,470,039-byte ZIP is published as a development
+prerelease with SHA-256
+`78d0094633336a7282f7d0a28072fbbdc7ee63ceda38b35646522fbaebbfd2cc`:
+[v0.1.0-preview.1](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).

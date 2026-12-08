@@ -2,10 +2,11 @@
 
 ## Latest validated state (2026-12-05)
 
-GitHub Actions run 106 passed both platform jobs. The pinned Linux reference
+GitHub Actions run 108 passed both platform jobs. The pinned Linux reference
 tests passed; the Windows build, regression suite, portable ZIP assembly, and
 extracted-package test also passed. The Windows portable ZIP is available
-from the [v0.1.0-preview.1 development prerelease](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1).
+from the [v0.1.0-preview.1 development prerelease](https://github.com/arthuc01/pharmer/releases/tag/v0.1.0-preview.1). The 20,470,039-byte asset has SHA-256
+`78d0094633336a7282f7d0a28072fbbdc7ee63ceda38b35646522fbaebbfd2cc`.
 
 GitHub Actions run 90 passed both platform jobs with the expanded aromatic
 rotation regression. The pinned Linux reference tests passed; the Windows

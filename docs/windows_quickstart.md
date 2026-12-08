@@ -2,12 +2,13 @@
 
 Download the [Windows x86-64 portable ZIP from the development
 prerelease](https://github.com/arthuc01/pharmer/releases/download/v0.1.0-preview.1/pharmerportable-windows-x86_64.zip).
-The package is built and tested by the Windows CI workflow, including an
-extracted-package smoke test on a clean Windows runner with Pharmer DLL lookup
-restricted to the package and Windows system directory. The [validated build
-workflow](https://github.com/arthuc01/pharmer/actions/workflows/ci.yml) records
-the source and test results. This is a development prerelease, not a stable
-release.
+The package was built and tested by [Windows CI run
+108](https://github.com/arthuc01/pharmer/actions/runs/48064133991), including
+an extracted-package smoke test on a clean Windows runner with Pharmer DLL
+lookup restricted to the package and Windows system directory. The ZIP is
+20,470,039 bytes; SHA-256:
+`78d0094633336a7282f7d0a28072fbbdc7ee63ceda38b35646522fbaebbfd2cc`.
+This is a development prerelease, not a stable release.
 
 Use the downloaded release ZIP:
 
