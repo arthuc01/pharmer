@@ -1,4 +1,5 @@
-# Exact UCRT64 package set validated by Windows CI run 61. Update only after reviewing a package change.
+# Exact UCRT64 package set observed on the Windows 2022 runner on 2026-12-08.
+# CI must verify this complete set before building; update only after reviewing package changes.
 mingw-w64-ucrt-x86_64-binutils 2.47-5
 mingw-w64-ucrt-x86_64-boost 1.92.0-4
 mingw-w64-ucrt-x86_64-boost-libs 1.92.0-4
@@ -6,9 +7,9 @@ mingw-w64-ucrt-x86_64-brotli 1.2.1-1
 mingw-w64-ucrt-x86_64-bzip2 1.0.8-4
 mingw-w64-ucrt-x86_64-ca-certificates 20261123-2
 mingw-w64-ucrt-x86_64-cc-libs 16.2.0-7
-mingw-w64-ucrt-x86_64-cmake 4.5.1-1
+mingw-w64-ucrt-x86_64-cmake 4.5.1-2
 mingw-w64-ucrt-x86_64-cppdap 1.65.r11.g6464cd7-1
-mingw-w64-ucrt-x86_64-crt 14.0.0.r777.g38da246f8-1
+mingw-w64-ucrt-x86_64-crt 14.0.0.r777.g38da246f8-2
 mingw-w64-ucrt-x86_64-curl 8.23.0-3
 mingw-w64-ucrt-x86_64-eigen3 5.0.1-1
 mingw-w64-ucrt-x86_64-expat 2.11.0-1
@@ -17,7 +18,7 @@ mingw-w64-ucrt-x86_64-gdb 18.1-4
 mingw-w64-ucrt-x86_64-gettext-runtime 1.0-1
 mingw-w64-ucrt-x86_64-gmp 6.3.0-2
 mingw-w64-ucrt-x86_64-gnutls 3.8.14-1
-mingw-w64-ucrt-x86_64-headers 14.0.0.r777.g38da246f8-1
+mingw-w64-ucrt-x86_64-headers 14.0.0.r777.g38da246f8-2
 mingw-w64-ucrt-x86_64-icu 78.3-4
 mingw-w64-ucrt-x86_64-isl 0.28-1
 mingw-w64-ucrt-x86_64-jsoncpp 1.9.8-1
@@ -28,7 +29,7 @@ mingw-w64-ucrt-x86_64-libgcc 16.2.0-7
 mingw-w64-ucrt-x86_64-libgomp 16.2.0-7
 mingw-w64-ucrt-x86_64-libiconv 1.19.1-1
 mingw-w64-ucrt-x86_64-libidn2 2.3.8-5
-mingw-w64-ucrt-x86_64-libpsl 0.21.5-3
+mingw-w64-ucrt-x86_64-libpsl 0.23.3-1
 mingw-w64-ucrt-x86_64-libquadmath 16.2.0-7
 mingw-w64-ucrt-x86_64-libssh2 1.11.1-4
 mingw-w64-ucrt-x86_64-libstdc++ 16.2.0-7
@@ -37,7 +38,7 @@ mingw-w64-ucrt-x86_64-libtasn1 4.21.0-2
 mingw-w64-ucrt-x86_64-libtre 0.9.0-2
 mingw-w64-ucrt-x86_64-libunistring 1.5-1
 mingw-w64-ucrt-x86_64-libuv 1.53.0-1
-mingw-w64-ucrt-x86_64-libwinpthread 14.0.0.r777.g38da246f8-1
+mingw-w64-ucrt-x86_64-libwinpthread 14.0.0.r777.g38da246f8-2
 mingw-w64-ucrt-x86_64-libxml2 2.15.4-3
 mingw-w64-ucrt-x86_64-lz4 1.11.1-2
 mingw-w64-ucrt-x86_64-mpc 1.4.1-1
@@ -63,7 +64,7 @@ mingw-w64-ucrt-x86_64-tk 8.6.18-1
 mingw-w64-ucrt-x86_64-tzdata 2026f-1
 mingw-w64-ucrt-x86_64-windows-default-manifest 20260815-1
 mingw-w64-ucrt-x86_64-wineditline 2.208-1
-mingw-w64-ucrt-x86_64-winpthreads 14.0.0.r777.g38da246f8-1
+mingw-w64-ucrt-x86_64-winpthreads 14.0.0.r777.g38da246f8-2
 mingw-w64-ucrt-x86_64-xxhash 0.8.4-1
 mingw-w64-ucrt-x86_64-xz 5.8.5-1
 mingw-w64-ucrt-x86_64-zlib 1.4-2
